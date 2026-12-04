@@ -520,13 +520,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DebrisPool
   debrisPrefab: {fileID: 5108917710695762759, guid: 7221667964a0f404888b500c319926bc, type: 3}
   initialPoolSize: 64
-  autoDespawnTime: 8
-  maxActiveDebris: 128
+  autoDespawnTime: 5
+  maxActiveDebris: 40
   materialDensityKgPerCubicMetre: 2500
   recycleOldestWhenFull: 1
   prewarmPerFrame: 8
   poolRemoteClients: 1
-  maxClientPooledDebris: 128
+  maxClientPooledDebris: 48
   disableDebrisShadows: 1
 --- !u!4 &865681296
 Transform:

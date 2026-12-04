@@ -11,7 +11,34 @@ public partial class World
     [Min(16)] public int maximumPendingCosmeticDebris = 256;
     [Tooltip("Representative rubble size cap. A grouped cubic metre does not become a giant cube jammed inside a thin opening.")]
     [UnityEngine.Range(0.05f, 1f)] public float maximumDebrisPieceSizeMetres = 0.35f;
+    [Tooltip("Most rubble pieces one player's digging may throw out per second. Purely cosmetic; rewards are not affected.")]
+    [UnityEngine.Range(0f, 20f)] public float miningDebrisPiecesPerSecond = 2f;
     public int CosmeticDebrisCulled { get; private set; }
+    private readonly Dictionary<Inventory.PlayerInventory, float> _nextMiningDebris = new Dictionary<Inventory.PlayerInventory, float>();
+    private readonly HashSet<Vector3Int> _miningDebrisBuckets = new HashSet<Vector3Int>();
+    private int _miningDebrisFrame = -1;
+
+    /// <summary>Rate-limits digging rubble per player: a new rubble piece only every 1/rate seconds.</summary>
+    private bool MiningDebrisAllowed(Inventory.PlayerInventory miner, Vector3Int cell)
+    {
+        if (miningDebrisPiecesPerSecond <= 0f) return false;
+        int size = Mathf.Clamp(debrisBucketSizeInCells, 1, 4);
+        Vector3Int bucket = new Vector3Int(TerrainDensityStore.FloorDiv(cell.x, size),
+            TerrainDensityStore.FloorDiv(cell.y, size), TerrainDensityStore.FloorDiv(cell.z, size));
+        if (_miningDebrisFrame != Time.frameCount) { _miningDebrisFrame = Time.frameCount; _miningDebrisBuckets.Clear(); }
+        // Cells of a bucket already chosen this frame join that one piece.
+        if (_miningDebrisBuckets.Contains(bucket)) return true;
+        Inventory.PlayerInventory key = miner;   // null = digging not done by a player.
+        float next;
+        if (key != null && _nextMiningDebris.TryGetValue(key, out next) && Time.unscaledTime < next) return false;
+        if (key != null)
+        {
+            if (_nextMiningDebris.Count > 64) _nextMiningDebris.Clear();
+            _nextMiningDebris[key] = Time.unscaledTime + 1f / miningDebrisPiecesPerSecond;
+        }
+        _miningDebrisBuckets.Add(bucket);
+        return true;
+    }
     public float OldestPendingDebrisSeconds { get; private set; }
     public float LastDebrisSpawnLatencySeconds { get; private set; }
     private readonly TerrainMeshFence _meshFence = new TerrainMeshFence();

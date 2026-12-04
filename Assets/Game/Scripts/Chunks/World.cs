@@ -53,6 +53,14 @@ public partial class World : NetworkBehaviour
     [Min(0.01f)] public float maxMineAmount = 100f;
     [Min(0.1f)] public float maxMineReach = 15f;
 
+    [Header("Mining feel")]
+    [Tooltip("Part of the dig radius (from the centre) that is dug at full strength. The rest fades out to the edge, so the hole stays round and centred on the crosshair.")]
+    [UnityEngine.Range(0.1f, 1f)] public float mineBrushCore = 0.6f;
+    [Tooltip("Rock gets harder the deeper it is. Hardness is multiplied by 1 + depth / this many metres (so at this depth rock takes twice as long).")]
+    [Min(1f)] public float depthForDoubleHardnessMetres = 30f;
+    [Tooltip("Rock never gets harder than this many times its surface hardness.")]
+    [Min(1f)] public float maximumDepthHardnessMultiplier = 6f;
+
     [Header("Debris")]
     [Tooltip("Material in each spatial bucket is combined into rubble. This is NOT exact mesh fracture.")]
     [UnityEngine.Range(1, 4)] public int debrisBucketSizeInCells = 2;
@@ -316,7 +324,11 @@ public partial class World : NetworkBehaviour
                     { NotifyEquipmentMessage(edit.Miner, equipmentReason); continue; }
                     float distance = Vector3.Distance((Vector3)p * voxelSize, edit.Point);
                     if (distance >= edit.Radius) continue;
-                    float value = Mathf.Min(1f, old + (edit.Amount / HardnessAtSample(p)) * (1f - distance / edit.Radius));
+                    // Full strength in the core, fading to nothing at the edge: one round hole
+                    // around the aim point, never a wide shallow scrape.
+                    float core = edit.Radius * Mathf.Clamp(mineBrushCore, 0.1f, 1f);
+                    float strength = distance <= core ? 1f : 1f - (distance - core) / Mathf.Max(0.0001f, edit.Radius - core);
+                    float value = Mathf.Min(1f, old + (edit.Amount / HardnessAtSample(p)) * strength);
                     if (value > old) changes.Add(new DensityChange { Position = p, Value = value });
                 }
         return changes;
@@ -410,6 +422,7 @@ public partial class World : NetworkBehaviour
                 else
                 {
                     RefreshOreAroundCompletedCut(work.OreDiscoveryPoint, work.OreDiscoveryRadius);
+                    RecheckDeferredRoofsNear(work.OreDiscoveryPoint);
                     QueueOreDiscovery(work.OreDiscoveryPoint,work.OreDiscoveryRadius+2f);
                 }
                 work = null;

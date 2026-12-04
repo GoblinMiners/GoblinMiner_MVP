@@ -27,6 +27,8 @@ public static class GobmineCaveInRegressionTests
         Check("Fractional weakening can trigger collapse without a sign change", Fractional);
         Check("Negative Y band boundaries are scanned", NegativeBand);
         Check("Fresh checks are promoted ahead of old queued columns", Priority);
+        Check("A roof the tunnel rule leaves standing is not removed", RuleBlocks);
+        Check("A roof the tunnel rule allows is removed as before", RuleAllows);
         Check("One-sample allowance alternates roof and island work", SingleSampleFairness);
         Check("A mesh fence waits for its required version", FenceWait);
         Check("A later dirty edit cannot block old rubble", FenceLaterEdit);
@@ -113,6 +115,20 @@ public static class GobmineCaveInRegressionTests
         scanner.NotifyChange(Vector3Int.zero, true); Assert(Drain(scanner).Count == 0, "initial slab was not thick");
         solid = -0.2f;
         scanner.NotifyChange(Vector3Int.zero, true); Assert(Drain(scanner).Count == 50, "fractional thinning was missed");
+    }
+    private static void RuleBlocks()
+    {
+        int asked = 0;
+        var scanner = new TerrainCeilingScanner(Patch(0), 4f, (p, s) => { asked++; return false; });
+        scanner.NotifyChange(Vector3Int.down, true);
+        Assert(Drain(scanner).Count == 0, "short-tunnel roof collapsed anyway");
+        Assert(asked > 0 && asked <= 9, "rule asked " + asked + " times; expected once per checked column");
+    }
+    private static void RuleAllows()
+    {
+        var scanner = new TerrainCeilingScanner(Patch(0), 4f, (p, s) => true);
+        scanner.NotifyChange(Vector3Int.down, true);
+        Assert(Drain(scanner).Count == 50, "allowed roof did not collapse");
     }
     private static void NegativeBand() { Assert(FindPatch(-8, new Vector3Int(0, -9, 0)).Count == 50, "negative band division failed"); }
     private static void Priority()

@@ -359,7 +359,7 @@ public partial class World
         { NotifyEquipmentMessage(miner,reason);return false; }
         // This yields proportional resources per hit, with no per-click integer rounding.
         double extracted=Math.Min(record.RemainingUnits,
-            Math.Max(0.001d,amount/Math.Max(0.05f,ore.hardness)*ore.itemsPerCubicMetre*0.2d));
+            Math.Max(0.001d,amount/(Math.Max(0.05f,ore.hardness)*DepthHardnessMultiplier(record.Position))*ore.itemsPerCubicMetre*0.2d));
         // Only take from the ore what the bag can hold; a full bag leaves the ore in place.
         extracted-=miner.ServerAddUnits(ore.inventoryItem.mineralID,extracted);
         if (extracted<=1e-9d) { NotifyEquipmentMessage(miner,"Bag full: make room to keep mining "+ore.displayName+".");return false; }

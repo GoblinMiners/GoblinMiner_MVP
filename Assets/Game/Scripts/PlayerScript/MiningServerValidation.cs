@@ -8,6 +8,17 @@ public static class MiningServerValidation
     public static void TryMine(NetworkBehaviour tool,Transform pivot,Vector3 direction,float reach,
         float radius,float power,float interval,LayerMask layers)
     {
+        float cooldown=Mathf.Clamp(interval,0.03f,2f);
+        TryMineWith(tool,pivot,direction,reach,radius,power*cooldown,interval,layers,0f);
+    }
+
+    /// <summary>
+    /// amount: digging strength of this one swing. interval: seconds until this player may swing again.
+    /// centreIntoRock: moves the dig centre this part of the radius past the surface along the aim.
+    /// </summary>
+    public static void TryMineWith(NetworkBehaviour tool,Transform pivot,Vector3 direction,float reach,
+        float radius,float amount,float interval,LayerMask layers,float centreIntoRock)
+    {
         World world=World.Instance;
         if(!tool.isServer || !tool.enabled || world==null || !world.CanMine || tool.connectionToClient==null ||
             tool.connectionToClient.identity!=tool.netIdentity || !Finite(direction.x)||!Finite(direction.y)||!Finite(direction.z))return;
@@ -28,11 +39,16 @@ public static class MiningServerValidation
         MineableOreChunk ore=hit.collider.GetComponentInParent<MineableOreChunk>();
         if (ore!=null)
         {
-            world.ServerMineOre(inventory,ore,Mathf.Min(power*cooldown,world.maxMineAmount));
+            world.ServerMineOre(inventory,ore,Mathf.Min(amount,world.maxMineAmount));
             return;
         }
         if (hit.collider.GetComponentInParent<Chunk>()==null) return;
-        world.QueuePlayerMining(inventory,hit.point,Mathf.Min(radius,world.maxMineRadius),Mathf.Min(power*cooldown,world.maxMineAmount));
+        radius=Mathf.Min(radius,world.maxMineRadius);
+        if(!Finite(radius) || !Finite(amount) || radius<=0f || amount<=0f)return;
+        // Centre the hole on the aim line, slightly inside the rock, so it is one round hole
+        // straight ahead rather than a dent spread over the surface.
+        Vector3 centre=hit.point+direction.normalized*radius*Mathf.Clamp(centreIntoRock,0f,0.9f);
+        world.QueuePlayerMining(inventory,centre,radius,Mathf.Min(amount,world.maxMineAmount));
     }
     private static bool Finite(float f)=>!float.IsNaN(f)&&!float.IsInfinity(f);
 }
