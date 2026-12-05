@@ -31,6 +31,8 @@ public sealed class GobminePlayerEquipment : NetworkBehaviour
     private int _openedFrame;
 
     private static bool _localShopOpen;
+    /// <summary>Frame a local menu last closed. The key that closed it must not also reopen something.</summary>
+    public static int LastMenuCloseFrame { get; private set; } = -10;
     /// <summary>Set by the inventory window while it is open.</summary>
     public static bool InventoryMenuOpen { get; set; }
     /// <summary>A menu that takes the mouse is open: the shop or the inventory. Stops looking and mining.</summary>
@@ -118,6 +120,7 @@ public sealed class GobminePlayerEquipment : NetworkBehaviour
         _shopOpen = open;
         _localShopOpen = open;
         if (open) _openedFrame = Time.frameCount;
+        else LastMenuCloseFrame = Time.frameCount;
         Cursor.lockState = open ? CursorLockMode.None : CursorLockMode.Locked;
         Cursor.visible = open;
         ShopOpenChanged?.Invoke(open);

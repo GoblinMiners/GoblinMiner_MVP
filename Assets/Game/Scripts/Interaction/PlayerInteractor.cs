@@ -51,7 +51,8 @@ public class PlayerInteractor : NetworkBehaviour
 			LocalPromptText = promptText;
 		}
 
-		if (target != null && Input.GetKeyDown(KeyCode.E))
+		// The E that just closed the shop must not reopen it in the same frame.
+		if (target != null && Input.GetKeyDown(KeyCode.E) && Time.frameCount - GobminePlayerEquipment.LastMenuCloseFrame > 1)
 			TryInteract();
 	}
 
@@ -144,7 +145,10 @@ public class PlayerInteractor : NetworkBehaviour
 	{
 		if (!isLocalPlayer || promptTarget == null || GobminePlayerEquipment.UseCustomHud) return;
 
-		Camera cam = Camera.main;
+		// The player's own camera; the scene may also have a Main Camera that isn't the one in use.
+		Camera cam = viewPoint != null ? viewPoint.GetComponentInChildren<Camera>() : null;
+		if (cam == null || !cam.isActiveAndEnabled) cam = GetComponentInChildren<Camera>();
+		if (cam == null || !cam.isActiveAndEnabled) cam = Camera.main;
 		if (cam == null) return;
 
 		// Pop-up floats just above the top of the object; falls back to below the crosshair.

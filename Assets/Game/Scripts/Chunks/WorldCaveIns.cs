@@ -103,8 +103,11 @@ public partial class World
             Vector3Int p = _tunnelSearch.Dequeue();
             if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
             if (p.z < minZ) minZ = p.z; if (p.z > maxZ) maxZ = p.z;
+            // Length of the dug space: its longest side, or a bit less than its diagonal for a
+            // tunnel running at an angle. A round pit (as wide as it is long) stays short.
             float dx = maxX - minX, dz = maxZ - minZ;
-            if (dx * dx + dz * dz >= needed * needed) { longEnough = true; break; }
+            float length = Mathf.Max(Mathf.Max(dx, dz), 0.8f * Mathf.Sqrt(dx * dx + dz * dz));
+            if (length >= needed) { longEnough = true; break; }
             if (_tunnelVisited.Count >= MaxTunnelSearchSamples) { longEnough = true; break; }   // A huge dug-out hall.
 
             for (int i = 0; i < 6; i++)

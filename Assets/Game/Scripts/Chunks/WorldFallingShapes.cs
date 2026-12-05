@@ -31,6 +31,8 @@ public partial class World
     [UnityEngine.Range(4,128)] public int maximumDynamicShapeBodies = 24;
     [UnityEngine.Range(1,16)] public int shapePacketsPerFrame = 4;
     [Min(0.05f)] public float shapePoseInterval = 0.12f;
+    [Tooltip("Loose fragments (not cave-in roof pieces) smaller than this many cubic metres just disappear instead of becoming falling physics pieces. Big digs leave many tiny bits; this keeps them from flooding the scene.")]
+    [Min(0f)] public float minimumLooseShapeCubicMetres = 0.5f;
 
     [Header("Falling chunk impacts")]
     [Min(0.1f)] public float minimumShapeImpactSpeed = 2f;
@@ -151,6 +153,8 @@ public partial class World
             lo = Vector3Int.Min(lo,p); hi = Vector3Int.Max(hi,p);
         }
         if (solid.Count == 0) return null;
+        if (!ceiling && solid.Count * voxelSize * voxelSize * voxelSize < minimumLooseShapeCubicMetres)
+        { _nextShapeId--; return null; }   // Too small to matter: removed without a physics piece.
         // Preserve the original interpolated cut profile. A mesh extracted using
         // arbitrary +1 air densities would alter surface vertices near each cut.
         foreach (Vector3Int p in solid)
