@@ -6,9 +6,17 @@ public class ChangeRoomManager : NetworkRoomManager
     // The waiting room shows four player slots.
     public const int MaxPlayers = 4;
 
+    [Header("Steam")]
+    [Tooltip("Builds use Steam networking when Steam is running. In the editor it stays on KCP (so Multiplayer Play Mode works) unless this is ticked.")]
+    public bool useSteamInEditor = false;
+
     public override void Awake()
     {
         maxConnections = Mathf.Min(maxConnections, MaxPlayers);
+        // Must run before base.Awake(): that is where Mirror picks up the transport.
+        // Skipped on the duplicate manager that base.Awake() destroys when the Menu scene is reloaded.
+        bool duplicate = singleton != null && singleton != this;
+        if (!duplicate && !GobmineSteam.TrySetUp(this, useSteamInEditor)) Debug.Log("[Steam] Using the normal transport. " + GobmineSteam.WhyNot);
         base.Awake();
         // Opens/closes level segments (StartLvl <-> DemoLvl) during the game. Lives with this object.
         if (GetComponent<LevelSegmentManager>() == null) gameObject.AddComponent<LevelSegmentManager>();

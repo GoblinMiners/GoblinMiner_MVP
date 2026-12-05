@@ -51,12 +51,16 @@ public class MenuController : MonoBehaviour
 
     private void OnEnable()
     {
+        SteamLobby.JoiningFromSteam += OnJoiningFromSteam;
+        SteamLobby.Error += OnSteamError;
         _panelRenderer = GetComponentInChildren<PanelRenderer>(true);
         if (_panelRenderer != null) _panelRenderer.RegisterUIReloadCallback(OnUIReload);
     }
 
     private void OnDisable()
     {
+        SteamLobby.JoiningFromSteam -= OnJoiningFromSteam;
+        SteamLobby.Error -= OnSteamError;
         if (_panelRenderer != null) _panelRenderer.UnregisterUIReloadCallback(OnUIReload);
     }
     
@@ -226,27 +230,53 @@ public class MenuController : MonoBehaviour
 
     private void CreateLobby()
     {
-        Debug.Log("Starting Host...");
-        if (NetworkManager.singleton != null)
+        if (NetworkManager.singleton == null) return;
+        ShowError("");
+        if (GobmineSteam.Active && SteamLobby.Instance != null)
         {
-            NetworkManager.singleton.StartHost();
+            // Steam: makes a friends-only lobby, then starts the host when Steam answers.
+            Debug.Log("Creating Steam lobby...");
+            SteamLobby.Instance.CreateLobby(_lobbyName != null ? _lobbyName.value : null);
             SwitchMenu(_waitingRoomContainer);
+            return;
         }
+        Debug.Log("Starting Host...");
+        NetworkManager.singleton.StartHost();
+        SwitchMenu(_waitingRoomContainer);
     }
 
     private void JoinLobby()
     {
-        Debug.Log("Joining Client...");
-        if (NetworkManager.singleton != null)
+        if (NetworkManager.singleton == null) return;
+        string code = _enterCode != null ? _enterCode.value : "";
+        if (GobmineSteam.Active && SteamLobby.Instance != null)
         {
-            // Standard Mirror uses IP addresses. If you type "localhost" or a local IP into your EnterCode field, this will connect.
-            if (_enterCode != null && !string.IsNullOrEmpty(_enterCode.value))
-            {
-                NetworkManager.singleton.networkAddress = _enterCode.value;
-            }
-            
-            NetworkManager.singleton.StartClient();
+            // Steam: the code is the host's Steam ID (or a lobby ID). Friends can also just join from Steam.
+            string error = SteamLobby.Instance.JoinByCode(code);
+            if (error != null) { ShowError(error); return; }
+            ShowError("");
             SwitchMenu(_waitingRoomContainer);
+            return;
         }
+        Debug.Log("Joining Client...");
+        // Without Steam, Mirror uses IP addresses: "localhost" or a LAN IP in the code box.
+        if (!string.IsNullOrEmpty(code)) NetworkManager.singleton.networkAddress = code;
+        NetworkManager.singleton.StartClient();
+        SwitchMenu(_waitingRoomContainer);
+    }
+
+    // Steam invite / "Join game" from the friends list.
+    private void OnJoiningFromSteam() => SwitchMenu(_waitingRoomContainer);
+
+    private void OnSteamError(string message)
+    {
+        Debug.LogWarning("[Steam] " + message);
+        ShowError(message);
+        SwitchMenu(_joinLobbyContainer);
+    }
+
+    private void ShowError(string message)
+    {
+        if (_errorField != null) _errorField.text = message;
     }
 }

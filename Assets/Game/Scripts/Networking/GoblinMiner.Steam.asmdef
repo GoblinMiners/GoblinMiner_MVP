@@ -1,0 +1,28 @@
+{
+    "name": "GoblinMiner.Steam",
+    "rootNamespace": "",
+    "references": [
+        "Mirror",
+        "com.rlabrecque.steamworks.net"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.rlabrecque.steamworks.net",
+            "expression": "",
+            "define": "GOBMINE_STEAMWORKS"
+        },
+        {
+            "name": "com.mirror.steamworks.net",
+            "expression": "",
+            "define": "GOBMINE_FIZZYSTEAMWORKS"
+        }
+    ],
+    "noEngineReferences": false
+}
