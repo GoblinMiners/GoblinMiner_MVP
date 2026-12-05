@@ -34,6 +34,14 @@ public class VoxelMiner : NetworkBehaviour
     private GobminePlayerEquipment _gear;
     private GUIStyle _sizeStyle;
 
+    // For a custom HUD.
+    /// <summary>Dig size picked with the scroll wheel (0 = smallest).</summary>
+    public int DigSizeStep => _sizeStep;
+    /// <summary>How many sizes this player can pick from (1 + Dig size upgrades owned).</summary>
+    public int DigSizeCount => (Gear != null ? Gear.MiningLevel(ShopCatalog.MiningStat.Size) : 0) + 1;
+    /// <summary>Radius in metres of the picked dig size.</summary>
+    public float DigRadius => Gear != null ? Gear.DigRadius(_sizeStep, carveRadius) : carveRadius;
+
     private GobminePlayerEquipment Gear => _gear != null ? _gear : (_gear = GetComponent<GobminePlayerEquipment>());
 
     /// <summary>Seconds between swings for this player, including Mining speed upgrades.</summary>
@@ -94,7 +102,7 @@ public class VoxelMiner : NetworkBehaviour
 
     private void OnGUI()
     {
-        if (!isLocalPlayer || GobminePlayerEquipment.LocalMenuOpen) return;
+        if (!isLocalPlayer || GobminePlayerEquipment.LocalMenuOpen || GobminePlayerEquipment.UseCustomHud) return;
         int owned = Gear != null ? Gear.MiningLevel(ShopCatalog.MiningStat.Size) : 0;
         if (owned <= 0 && Time.unscaledTime > _sizeShownUntil) return;   // Nothing to pick yet.
 
