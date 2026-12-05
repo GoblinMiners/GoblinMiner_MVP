@@ -42,6 +42,7 @@ public static class GobmineLevelSegmentBuilder
     public static void BuildEverything()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        ImportPackUrpMaterials();
         ConvertPackMaterials();
         BuildCaveDecorSet();
         SetUpCaveScene();
@@ -50,6 +51,22 @@ public static class GobmineLevelSegmentBuilder
     }
 
     // ================================================================ 1. materials
+
+    [MenuItem("Gobmine/Level Segments/0. Import URP Materials Shipped With Packs (Holotna)")]
+    public static void ImportPackUrpMaterials()
+    {
+        // Some packs ship their URP materials as a package to unpack (Holotna Mountain: _URP/URP.unitypackage).
+        foreach (string guid in AssetDatabase.FindAssets("URP", ExistingFolders(PackFolders)))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (!path.EndsWith("/_URP/URP.unitypackage")) continue;
+            string marker = Path.GetDirectoryName(path) + "/.imported";
+            if (File.Exists(marker)) continue;
+            AssetDatabase.ImportPackage(path, false);
+            File.WriteAllText(marker, "Imported by Gobmine > Level Segments.");
+            Debug.Log($"[Level Segments] Imported {path}.");
+        }
+    }
 
     [MenuItem("Gobmine/Level Segments/1. Convert Built-in Materials In Imported Packs")]
     public static void ConvertPackMaterials()
