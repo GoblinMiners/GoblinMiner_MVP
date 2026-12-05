@@ -48,8 +48,12 @@ public sealed class ShopCounter : MonoBehaviour, IInteractable, IInteractPrompt
     /// Builds the default counter at this position unless the scene already has one.
     /// Called by the World on the server and on every client, so all machines agree.
     /// </summary>
-    public static void EnsureExists(Vector3 position)
+    public static void EnsureExists(Vector3 position) => EnsureExists(position, default(UnityEngine.SceneManagement.Scene));
+
+    /// <summary>Creates the counter in the given scene (the cave), so it closes with that scene.</summary>
+    public static void EnsureExists(Vector3 position, UnityEngine.SceneManagement.Scene scene)
     {
+        all.RemoveAll(c => c == null);
         if (all.Count > 0) return;
 
         GameObject counter = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -73,5 +77,7 @@ public sealed class ShopCounter : MonoBehaviour, IInteractable, IInteractPrompt
         sign.AddComponent<ShopSignFacesCamera>();
 
         counter.AddComponent<ShopCounter>();
+        if (scene.IsValid() && scene.isLoaded && counter.scene != scene)
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(counter, scene);
     }
 }

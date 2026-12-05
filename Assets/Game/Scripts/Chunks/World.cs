@@ -27,6 +27,25 @@ public partial class World : NetworkBehaviour
     public int maxYChunk = 4;
     [Min(1)] public int chunkBuildsPerFrame = 2;
 
+    [Header("Cave entrance (ramp up to the outdoor level)")]
+    [Tooltip("Dig a fixed ramp tunnel from the spawn room up through the top of the rock, to the cave mouth in StartLvl. Part of the generated rock, so old saves keep working.")]
+    public bool entranceTunnel = true;
+    [Tooltip("Centre of the tunnel where it starts, inside the spawn room (floor = centre - radius).")]
+    public Vector3 entranceInside = new Vector3(0f, -2f, -10f);
+    [Tooltip("Centre of the tunnel where it ends, just above the top of the rock.")]
+    public Vector3 entranceOutside = new Vector3(0f, 22f, -54f);
+    [Min(1f)] public float entranceRadius = 2f;
+
+    /// <summary>Height of the top of the rock (nothing is generated above it: the outdoor level sits there).</summary>
+    public float TopOfRockY => (maxYChunk + 1) * chunkSize.y * voxelSize;
+
+    private TerrainDensityStore NewTerrainStore()
+    {
+        var store = new TerrainDensityStore(chunkSize, voxelSize, _caverns);
+        if (entranceTunnel) store.SetEntranceTunnel(entranceInside, entranceOutside, entranceRadius);
+        return store;
+    }
+
     [Header("Structural Rules")]
     // Retained for old scenes and Editor tools. New roof rule uses metres below.
     [HideInInspector] public int minCeilingThickness = 2;
@@ -150,6 +169,11 @@ public partial class World : NetworkBehaviour
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
+        // Chunks, pickups, chests and the shop are created in the active scene: make it this one,
+        // so they close with the cave and not with the outdoor level (see LevelSegmentSceneActivator).
+        if (gameObject.scene.IsValid() && gameObject.scene.isLoaded &&
+            UnityEngine.SceneManagement.SceneManager.GetActiveScene() != gameObject.scene)
+            UnityEngine.SceneManagement.SceneManager.SetActiveScene(gameObject.scene);
     }
 
     private void OnDestroy()
@@ -172,7 +196,7 @@ public partial class World : NetworkBehaviour
         ResetRuntimeState();
         if (!InitializeMaterialWorld()) return;
         RemoveSceneWorldItems(); // Converted to network pickups in a new world.
-        ShopCounter.EnsureExists(shopCounterPosition);
+        ShopCounter.EnsureExists(shopCounterPosition, gameObject.scene);
         foreach (Transform player in _connectedPlayers)
             if (player != null) RegisterInventory(player.GetComponent<PlayerInventory>());
         InitializeCeilingScanner();
@@ -195,7 +219,7 @@ public partial class World : NetworkBehaviour
             uint id = resourcePickupPrefab.GetComponent<NetworkIdentity>().assetId;
             if (!NetworkClient.prefabs.ContainsKey(id)) NetworkClient.RegisterPrefab(resourcePickupPrefab);
         }
-        if (!isServer) { RemoveSceneWorldItems(); ShopCounter.EnsureExists(shopCounterPosition); RequestSnapshot(); }
+        if (!isServer) { RemoveSceneWorldItems(); ShopCounter.EnsureExists(shopCounterPosition, gameObject.scene); RequestSnapshot(); }
     }
 
     public override void OnStopServer()
@@ -666,7 +690,7 @@ public partial class World : NetworkBehaviour
             _terrain = null; _densityReader = null; IsReady = false;
             Debug.LogError("[Gobmine Materials] " + ex.Message); NetworkClient.Disconnect(); return;
         }
-        _terrain = new TerrainDensityStore(chunkSize, voxelSize, _caverns);
+        _terrain = NewTerrainStore();
         _densityReader = _terrain.Get;
         ResetOreChunks();
         InitializeOreChunkGenerator();

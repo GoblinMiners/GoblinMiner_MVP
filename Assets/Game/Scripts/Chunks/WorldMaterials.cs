@@ -75,7 +75,7 @@ public partial class World
                 seed=saved.Seed;
             }
             InitializeExpeditionGenerator();
-            _terrain=new TerrainDensityStore(chunkSize,voxelSize,_caverns);_densityReader=_terrain.Get;
+            _terrain=NewTerrainStore();_densityReader=_terrain.Get;
             _materials=new TerrainMaterialGenerator(seed,materialCatalog,voxelSize,ExpeditionEnabled ? ExpeditionProfile.surfaceReferenceY : 0f);
             InitializeOreChunkGenerator();
             _resourcePiles=new ResourcePileStore();

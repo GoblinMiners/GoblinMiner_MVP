@@ -22,6 +22,30 @@ public sealed class TerrainDensityStore
     private readonly HashSet<Vector3Int> _modifiedChunks = new HashSet<Vector3Int>();
     private readonly Dictionary<Vector3Int, Vector2Int> _airXExtents = new Dictionary<Vector3Int, Vector2Int>();
 
+    // Fixed ramp tunnel from the spawn room up to the outdoor level (a capsule of air).
+    private bool _hasEntrance;
+    private Vector3 _entranceA, _entranceB;
+    private float _entranceRadius;
+    private Bounds _entranceBounds;
+
+    /// <summary>Carve a straight tunnel of air between two centre points (world metres).</summary>
+    public void SetEntranceTunnel(Vector3 insideCentre, Vector3 outsideCentre, float radius)
+    {
+        _hasEntrance = radius > 0f && insideCentre != outsideCentre;
+        _entranceA = insideCentre; _entranceB = outsideCentre; _entranceRadius = radius;
+        _entranceBounds = new Bounds(insideCentre, Vector3.zero);
+        _entranceBounds.Encapsulate(outsideCentre);
+        _entranceBounds.Expand(radius * 2f + VoxelSize * 2f);
+    }
+
+    private bool InsideEntrance(Vector3 w)
+    {
+        if (!_hasEntrance || !_entranceBounds.Contains(w)) return false;
+        Vector3 ab = _entranceB - _entranceA;
+        float t = Mathf.Clamp01(Vector3.Dot(w - _entranceA, ab) / ab.sqrMagnitude);
+        return (w - (_entranceA + ab * t)).sqrMagnitude < _entranceRadius * _entranceRadius;
+    }
+
     public TerrainDensityStore(Vector3Int chunkSize, float voxelSize, GobmineCavernGenerator caverns = null)
     {
         if (chunkSize.x < 1 || chunkSize.y < 1 || chunkSize.z < 1 || voxelSize <= 0f)
@@ -43,7 +67,7 @@ public sealed class TerrainDensityStore
     {
         Vector3 w = (Vector3)p * VoxelSize;
         bool room = w.x >= -12f && w.x <= 12f && w.y >= -4f && w.y <= 8f && w.z >= -12f && w.z <= 12f;
-        if (room) return 5f;
+        if (room || InsideEntrance(w)) return 5f;
         Vector2Int key = new Vector2Int(p.x, p.z);
         float rock;
         if (_baseRockColumns.TryGetValue(key, out rock)) return _caverns == null ? rock : _caverns.ModifyDensity(p, rock);

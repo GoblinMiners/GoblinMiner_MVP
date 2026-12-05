@@ -10,6 +10,51 @@ public class ChangeRoomManager : NetworkRoomManager
     {
         maxConnections = Mathf.Min(maxConnections, MaxPlayers);
         base.Awake();
+        // Opens/closes level segments (StartLvl <-> DemoLvl) during the game. Lives with this object.
+        if (GetComponent<LevelSegmentManager>() == null) gameObject.AddComponent<LevelSegmentManager>();
+    }
+
+    public override void OnServerSceneChanged(string sceneName)
+    {
+        base.OnServerSceneChanged(sceneName);
+        LevelSegmentManager segments = LevelSegmentManager.Instance;
+        if (segments == null) return;
+        if (LevelSegmentManager.SceneNameOf(sceneName) == LevelSegmentManager.SceneNameOf(RoomScene)) segments.ResetState();
+        else segments.ServerGameplayStarted(sceneName);
+    }
+
+    public override void OnServerReady(NetworkConnectionToClient conn)
+    {
+        base.OnServerReady(conn);
+        if (LevelSegmentManager.Instance != null) LevelSegmentManager.Instance.ServerClientReady(conn);
+    }
+
+    public override void OnStopServer()
+    {
+        if (LevelSegmentManager.Instance != null) LevelSegmentManager.Instance.ResetState();
+        base.OnStopServer();
+    }
+
+    public override void OnClientChangeScene(string newSceneName, SceneOperation sceneOperation, bool customHandling)
+    {
+        // Players spawned while the outdoor scene was active live in it: move them before it unloads.
+        if (sceneOperation == SceneOperation.UnloadAdditive) LevelSegmentManager.ClientBeforeUnload(newSceneName);
+        base.OnClientChangeScene(newSceneName, sceneOperation, customHandling);
+    }
+
+    // Mirror only shows "Return to Room" while the Gameplay Scene is the active scene. With level
+    // segments the cave becomes the active scene, so show it whenever we are in the game.
+    public override void OnGUI()
+    {
+        if (!showRoomGUI) return;
+        bool inRoom = Utils.IsSceneActive(RoomScene);
+        if (NetworkServer.active && !inRoom)
+        {
+            GUILayout.BeginArea(new Rect(Screen.width - 150f, 10f, 140f, 30f));
+            if (GUILayout.Button("Return to Room")) ServerChangeScene(RoomScene);
+            GUILayout.EndArea();
+        }
+        if (inRoom) GUI.Box(new Rect(10f, 180f, 520f, 150f), "PLAYERS");
     }
 
     public override void OnStartClient()
