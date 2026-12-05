@@ -8,6 +8,8 @@ public partial class World
     [Header("Cave-ins - independent ceiling checks")]
     [Tooltip("Maximum actual vertical rock thickness between two air spaces. METRES, not samples. Zero disables this rule only.")]
     [UnityEngine.Range(0f, 4f)] public float ceilingCollapseThicknessMetres = 1f;
+    [Tooltip("A thin roof only falls once the dug tunnel under it (or over it) is at least this long, in metres. Stops cave-ins at the mouth of a new tunnel or in a short hole dug into a wall. Zero turns this rule off.")]
+    [UnityEngine.Range(0f, 20f)] public float minimumTunnelLengthForCollapseMetres = 4f;
     [Min(8)] public int ceilingChecksPerFrame = 256;
     [Min(0.1f)] public float ceilingMillisecondsPerFrame = 1f;
 
@@ -45,7 +47,110 @@ public partial class World
     private void InitializeCeilingScanner()
     {
         _ceilingScanner = new TerrainCeilingScanner(_densityReader,
-            Mathf.Clamp(ceilingCollapseThicknessMetres, 0f, 4f) / voxelSize);
+            Mathf.Clamp(ceilingCollapseThicknessMetres, 0f, 4f) / voxelSize, CeilingMayCollapse);
+        _tunnelLong.Clear(); _tunnelShort.Clear(); _deferredRoofs.Clear();
+    }
+
+    // ----------------------------------------------------------- tunnel rule
+    // A thin roof is allowed to fall only when the dug space next to it is a real tunnel:
+    // the dug air touching the roof (below it, or above it) must stretch at least
+    // minimumTunnelLengthForCollapseMetres across. Natural caves and the spawn room are
+    // not "dug", so starting a tunnel from them, or poking a short hole into a wall, never
+    // brings the roof down. Roofs left standing are remembered and checked again when
+    // someone keeps digging nearby, so a tunnel that grows long enough can still cave in.
+
+    private readonly HashSet<Vector3Int> _tunnelLong = new HashSet<Vector3Int>();
+    private readonly HashSet<Vector3Int> _tunnelShort = new HashSet<Vector3Int>();
+    private readonly HashSet<Vector3Int> _deferredRoofs = new HashSet<Vector3Int>();
+    private readonly Queue<Vector3Int> _tunnelSearch = new Queue<Vector3Int>();
+    private readonly HashSet<Vector3Int> _tunnelVisited = new HashSet<Vector3Int>();
+    private readonly List<Vector3Int> _deferredRecheck = new List<Vector3Int>();
+    private const int MaxDeferredRoofs = 8192;
+    private const int MaxTunnelSearchSamples = 12000;
+
+    public int DeferredRoofChecks => _deferredRoofs.Count;
+
+    private bool CeilingMayCollapse(Vector3Int column, TerrainCeilingScanner.Span span)
+    {
+        if (minimumTunnelLengthForCollapseMetres <= 0f) return true;
+        Vector3Int below = new Vector3Int(column.x, span.Bottom - 1, column.z);
+        Vector3Int above = new Vector3Int(column.x, span.Top + 1, column.z);
+        if (IsLongTunnel(below) || IsLongTunnel(above))
+        {
+            _deferredRoofs.Remove(column);
+            return true;
+        }
+        if (_deferredRoofs.Count < MaxDeferredRoofs) _deferredRoofs.Add(column);
+        return false;
+    }
+
+    private bool IsLongTunnel(Vector3Int start)
+    {
+        if (!_terrain.IsDugAir(start)) return false;
+        if (_tunnelLong.Contains(start)) return true;
+        if (_tunnelShort.Contains(start)) return false;
+
+        float needed = minimumTunnelLengthForCollapseMetres / voxelSize;   // In samples.
+        int reach = Mathf.CeilToInt(needed) + 4;                            // Horizontal search box.
+        int vertical = Mathf.CeilToInt(3f / voxelSize);                     // Tunnels may slope a little.
+        _tunnelSearch.Clear(); _tunnelVisited.Clear();
+        _tunnelSearch.Enqueue(start); _tunnelVisited.Add(start);
+        int minX = start.x, maxX = start.x, minZ = start.z, maxZ = start.z;
+        bool longEnough = false;
+
+        while (_tunnelSearch.Count > 0)
+        {
+            Vector3Int p = _tunnelSearch.Dequeue();
+            if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+            if (p.z < minZ) minZ = p.z; if (p.z > maxZ) maxZ = p.z;
+            // Length of the dug space: its longest side, or a bit less than its diagonal for a
+            // tunnel running at an angle. A round pit (as wide as it is long) stays short.
+            float dx = maxX - minX, dz = maxZ - minZ;
+            float length = Mathf.Max(Mathf.Max(dx, dz), 0.8f * Mathf.Sqrt(dx * dx + dz * dz));
+            if (length >= needed) { longEnough = true; break; }
+            if (_tunnelVisited.Count >= MaxTunnelSearchSamples) { longEnough = true; break; }   // A huge dug-out hall.
+
+            for (int i = 0; i < 6; i++)
+            {
+                Vector3Int n = p + Neighbour6[i];
+                if (Mathf.Abs(n.x - start.x) > reach || Mathf.Abs(n.z - start.z) > reach ||
+                    Mathf.Abs(n.y - start.y) > vertical) continue;
+                if (_tunnelVisited.Contains(n) || !_terrain.IsDugAir(n)) continue;
+                _tunnelVisited.Add(n);
+                _tunnelSearch.Enqueue(n);
+            }
+        }
+
+        // Every sample reached belongs to the same dug space, so remember the answer for all
+        // of them until the terrain changes again (cleared once per frame).
+        HashSet<Vector3Int> memo = longEnough ? _tunnelLong : _tunnelShort;
+        if (memo.Count < 65536) foreach (Vector3Int v in _tunnelVisited) memo.Add(v);
+        return longEnough;
+    }
+
+    private static readonly Vector3Int[] Neighbour6 =
+    {
+        Vector3Int.left, Vector3Int.right, Vector3Int.up, Vector3Int.down,
+        new Vector3Int(0, 0, 1), new Vector3Int(0, 0, -1)
+    };
+
+    /// <summary>After a dig finishes: look again at thin roofs that were left standing nearby.</summary>
+    private void RecheckDeferredRoofsNear(Vector3 point)
+    {
+        if (_deferredRoofs.Count == 0 || _ceilingScanner == null) return;
+        float range = (minimumTunnelLengthForCollapseMetres + 2f) / voxelSize;
+        Vector3 centre = point / voxelSize;
+        _deferredRecheck.Clear();
+        foreach (Vector3Int roof in _deferredRoofs)
+        {
+            float dx = roof.x - centre.x, dz = roof.z - centre.z;
+            if (dx * dx + dz * dz <= range * range && Mathf.Abs(roof.y - centre.y) <= range) _deferredRecheck.Add(roof);
+        }
+        foreach (Vector3Int roof in _deferredRecheck)
+        {
+            _deferredRoofs.Remove(roof);
+            _ceilingScanner.NotifyChange(roof, false);
+        }
     }
     private void NotifyCeilingChange(Vector3Int p, bool urgent)
     {
@@ -54,6 +159,8 @@ public partial class World
     }
     private void RunCeilingBudget()
     {
+        // Tunnel answers are only good until the terrain changes; it changes most frames.
+        _tunnelLong.Clear(); _tunnelShort.Clear();
         if (_ceilingScanner == null || !_ceilingScanner.HasPending) return;
         using (CeilingMarker.Auto())
         {
@@ -253,6 +360,7 @@ public partial class World
     private void ResetCaveInRuntime()
     {
         _ceilingScanner = null; _ceilingQueue.Clear(); _ceilingWork = null; _singleSampleRoofTurn = false;
+        _tunnelLong.Clear(); _tunnelShort.Clear(); _deferredRoofs.Clear();
         _openFallPatches.Clear(); _fallPatches.Clear(); _fallPatchPool.Clear(); _collapseDamageThisTick.Clear();
         _nextDamageTick = 0f; _warnedMissingHealth = false;
         CeilingSamplesScheduled = 0; CollapseDamageHits = 0; LastCeilingMilliseconds = 0f;

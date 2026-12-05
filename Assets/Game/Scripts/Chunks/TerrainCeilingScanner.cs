@@ -16,6 +16,7 @@ public sealed class TerrainCeilingScanner
     }
     private const int BandHeight = 8;
     private readonly Func<Vector3Int, float> _density;
+    private readonly Func<Vector3Int, Span, bool> _allowCollapse;
     private readonly float _threshold;
     private readonly int _padding;
     private readonly Queue<Vector3Int> _urgent = new Queue<Vector3Int>();
@@ -31,9 +32,13 @@ public sealed class TerrainCeilingScanner
     public int PendingBands => _queued.Count + (_hasColumn ? 1 : 0);
     public int PendingSamples => _pendingSamples.Count;
 
-    public TerrainCeilingScanner(Func<Vector3Int, float> density, float maximumThicknessInSamples)
+    /// <param name="allowCollapse">Optional extra rule for a thin span found at a column sample.
+    /// Return false to leave it standing for now (it is not walked or queued).</param>
+    public TerrainCeilingScanner(Func<Vector3Int, float> density, float maximumThicknessInSamples,
+        Func<Vector3Int, Span, bool> allowCollapse = null)
     {
         _density = density ?? throw new ArgumentNullException(nameof(density));
+        _allowCollapse = allowCollapse;
         if (float.IsNaN(maximumThicknessInSamples) || float.IsInfinity(maximumThicknessInSamples) || maximumThicknessInSamples < 0f)
             throw new ArgumentOutOfRangeException(nameof(maximumThicknessInSamples));
         _threshold = maximumThicknessInSamples;
@@ -91,8 +96,14 @@ public sealed class TerrainCeilingScanner
         {
             if (!_hasColumn && !BeginColumn()) return;
             Vector3Int p = new Vector3Int(_column.x, _nextY++, _column.z);
-            Span span;
-            if (!_pendingSamples.Contains(p) && TryFindSpan(p, _density, _threshold, out span))
+            Span span = default(Span);
+            bool found = !_pendingSamples.Contains(p) && TryFindSpan(p, _density, _threshold, out span);
+            if (found && _allowCollapse != null && !_allowCollapse(p, span))
+            {
+                found = false;
+                _nextY = Math.Max(_nextY, span.Top + 1);   // Don't re-ask for every sample of the same span.
+            }
+            if (found)
             {
                 var removed = new List<Vector3Int>(span.Top - span.Bottom + 1);
                 for (int y = span.Bottom; y <= span.Top; y++)

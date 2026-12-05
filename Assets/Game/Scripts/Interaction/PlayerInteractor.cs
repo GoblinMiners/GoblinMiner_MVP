@@ -26,11 +26,18 @@ public class PlayerInteractor : NetworkBehaviour
 	private string promptText;
 	private GUIStyle promptStyle;
 
+	// For a custom HUD: what the local player's E would use right now (null when nothing).
+	/// <summary>The object the "[E]" pop-up is for, or null. Its collider bounds give a spot to place the pop-up.</summary>
+	public static Component LocalPromptTarget { get; private set; }
+	/// <summary>Words after "[E]", e.g. "Open chest" or "Shop".</summary>
+	public static string LocalPromptText { get; private set; }
+
 	private void Update()
 	{
 		if (!isLocalPlayer) return;
 
 		promptTarget = null;
+		LocalPromptTarget = null;
 		if (GobminePlayerEquipment.LocalMenuOpen || IsDead()) return;
 
 		IInteractable target = FindTarget(ViewOrigin(), ViewDirection());
@@ -40,9 +47,12 @@ public class PlayerInteractor : NetworkBehaviour
 			promptText = target is IInteractPrompt prompt && !string.IsNullOrEmpty(prompt.PromptText)
 				? prompt.PromptText
 				: "Interact";
+			LocalPromptTarget = component;
+			LocalPromptText = promptText;
 		}
 
-		if (target != null && Input.GetKeyDown(KeyCode.E))
+		// The E that just closed the shop must not reopen it in the same frame.
+		if (target != null && Input.GetKeyDown(KeyCode.E) && Time.frameCount - GobminePlayerEquipment.LastMenuCloseFrame > 1)
 			TryInteract();
 	}
 
@@ -133,9 +143,12 @@ public class PlayerInteractor : NetworkBehaviour
 
 	private void OnGUI()
 	{
-		if (!isLocalPlayer || promptTarget == null) return;
+		if (!isLocalPlayer || promptTarget == null || GobminePlayerEquipment.UseCustomHud) return;
 
-		Camera cam = Camera.main;
+		// The player's own camera; the scene may also have a Main Camera that isn't the one in use.
+		Camera cam = viewPoint != null ? viewPoint.GetComponentInChildren<Camera>() : null;
+		if (cam == null || !cam.isActiveAndEnabled) cam = GetComponentInChildren<Camera>();
+		if (cam == null || !cam.isActiveAndEnabled) cam = Camera.main;
 		if (cam == null) return;
 
 		// Pop-up floats just above the top of the object; falls back to below the crosshair.

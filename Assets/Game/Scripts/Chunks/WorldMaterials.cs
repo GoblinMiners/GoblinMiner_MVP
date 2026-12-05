@@ -11,6 +11,8 @@ public partial class World
     [SerializeField] private GameObject resourcePickupPrefab;
     [Min(1)] public int maxVisibleResourcePickups=128;
     [Min(0.25f)] public float resourcePickupReach=2f;
+    [Tooltip("Off: digging plain stone gives no items. Ores still drop. Kept in code (not the material asset) so old saves still load.")]
+    public bool plainStoneGivesItems=false;
     [Tooltip("Seconds between coherent terrain/resource snapshots. Zero disables periodic saves, not shutdown saves.")]
     [Min(0)] public float materialAutosaveSeconds=60f;
     [Tooltip("Use a separate filename for test worlds. File only, no directories.")]
@@ -156,7 +158,14 @@ public partial class World
             var d=materialCatalog.Get(GetSolidMaterialId(p-new Vector3Int(x,y,z)));
             if(d!=null)hardness=Mathf.Max(hardness,d.hardness);
         }
-        return hardness; // Conservative hardest-touching-cell rule at interfaces.
+        // Conservative hardest-touching-cell rule at interfaces, then deeper rock is harder.
+        return hardness*DepthHardnessMultiplier((Vector3)p*voxelSize);
+    }
+    /// <summary>How many times harder rock is at this position than at the surface.</summary>
+    public float DepthHardnessMultiplier(Vector3 position)
+    {
+        float depth=DepthAt(position);
+        return Mathf.Clamp(1f+depth/Mathf.Max(1f,depthForDoubleHardnessMetres),1f,Mathf.Max(1f,maximumDepthHardnessMultiplier));
     }
     private struct BatchedMiningReward
     {
@@ -195,10 +204,13 @@ public partial class World
     {
         int id=GetSolidMaterialId(cell);
         var d=materialCatalog.Get(id);
-        if (!collapse || !preserveDisconnectedShapes) QueueDebris(cell,centre,cubicMetres,id,collapse);
+        if ((!collapse || !preserveDisconnectedShapes) && (collapse || MiningDebrisAllowed(miner,cell)))
+            QueueDebris(cell,centre,cubicMetres,id,collapse);
         if (collapse && !preserveDisconnectedShapes) QueueCollapseHazard(cell,centre,cubicMetres);
         // Default: collapses become genuine shaped rigidbodies, not invisible hazards.
         if(d==null || d.inventoryItem==null || d.itemsPerCubicMetre<=0)return;
+        // Plain stone is just in the way: it gives nothing (no stone in bags, no stone piles).
+        if(!plainStoneGivesItems && id==materialCatalog.baseStoneId)return;
         double units=cubicMetres*d.itemsPerCubicMetre;
         if(!collapse && miner!=null && miner.isServer)
         {

@@ -22,8 +22,6 @@ MonoBehaviour:
   - item: {fileID: 11400000, guid: c3e82c7134f4a9d43907ea22943f681c, type: 2}
     amount: 1
     costs:
-    - itemId: 1
-      amount: 10
     - itemId: 2
-      amount: 2
+      amount: 4
     requiresUpgrade: 0

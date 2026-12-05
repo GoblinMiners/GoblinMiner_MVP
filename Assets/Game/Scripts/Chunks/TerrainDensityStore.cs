@@ -59,6 +59,13 @@ public sealed class TerrainDensityStore
         return _overrides.TryGetValue(p, out value) ? value : BaseDensity(p);
     }
 
+    /// <summary>True if this sample was rock (or ground) once and has been dug or collapsed into air.</summary>
+    public bool IsDugAir(Vector3Int p)
+    {
+        float value;
+        return _overrides.TryGetValue(p, out value) && value >= 0f;
+    }
+
     public bool Set(Vector3Int p, float value)
     {
         if (float.IsNaN(value) || float.IsInfinity(value)) throw new ArgumentException("Non-finite density.");

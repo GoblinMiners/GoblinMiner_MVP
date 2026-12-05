@@ -180,9 +180,10 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 1
   reach: 10
-  carveRadius: 2
-  minePower: 16.4
-  mineRate: 0.09
+  carveRadius: 0.5
+  minePower: 15
+  mineRate: 0.1
+  centreIntoRock: 0.35
 --- !u!114 &6584422871054830895
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -51,10 +51,8 @@ MonoBehaviour:
     prerequisite: 0
     label: Tier 1 tool - silver
     costs:
-    - itemId: 1
-      amount: 50
     - itemId: 2
-      amount: 20
+      amount: 30
   - unlock: 2
     prerequisite: 1
     label: Tier 2 tool - gold
@@ -115,7 +113,5 @@ MonoBehaviour:
     prerequisite: 0
     label: Impact boots (50% fall reduction)
     costs:
-    - itemId: 1
-      amount: 40
     - itemId: 2
-      amount: 20
+      amount: 35
