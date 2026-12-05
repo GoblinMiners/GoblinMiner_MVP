@@ -415,10 +415,11 @@ public static class GobmineLevelSegmentBuilder
             s.AddComponent<NetworkStartPosition>();
         }
 
-        // ---------------- zones. Going in: "outside" then "load the cave", then down the ramp.
+        // ---------------- zones. Going in: "outside" (just past the spawn), then "load the cave" well
+        // before the mouth, so the cave and its ramp are already there when you can see into it.
         GameObject zones = new GameObject("Level Segment Zones");
-        Zone(zones.transform, "Zone - player is outside", new Vector3(mouth.x, top + 6f, mouth.z - 10f), new Vector3(80f, 20f, 6f), null, "StartLvl");
-        Zone(zones.transform, "Zone - load DemoLvl (near the mouth)", new Vector3(mouth.x, top + 5f, mouth.z - 4.5f), new Vector3(26f, 14f, 4f), "DemoLvl", null);
+        Zone(zones.transform, "Zone - player is outside", new Vector3(mouth.x, top + 8f, SpawnCentre.z + 3f), new Vector3(100f, 24f, 4f), null, "StartLvl");
+        Zone(zones.transform, "Zone - load DemoLvl (well before the mouth)", new Vector3(mouth.x, top + 8f, SpawnCentre.z + 11f), new Vector3(100f, 24f, 6f), "DemoLvl", null);
 
         // ---------------- cave mouth dressing
         GameObject mouthRoot = new GameObject("Cave Mouth");

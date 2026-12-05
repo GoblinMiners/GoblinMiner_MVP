@@ -35,6 +35,8 @@ public partial class World : NetworkBehaviour
     [Tooltip("Centre of the tunnel where it ends, just above the top of the rock.")]
     public Vector3 entranceOutside = new Vector3(0f, 22f, -54f);
     [Min(1f)] public float entranceRadius = 2f;
+    [Tooltip("Rock this thick around the ramp can't be dug and has no ore, so the way out always stays a clean tunnel.")]
+    [Min(0f)] public float entranceProtectionMetres = 2.5f;
 
     /// <summary>Height of the top of the rock (nothing is generated above it: the outdoor level sits there).</summary>
     public float TopOfRockY => (maxYChunk + 1) * chunkSize.y * voxelSize;
@@ -43,7 +45,43 @@ public partial class World : NetworkBehaviour
     {
         var store = new TerrainDensityStore(chunkSize, voxelSize, _caverns);
         if (entranceTunnel) store.SetEntranceTunnel(entranceInside, entranceOutside, entranceRadius);
+        RebuildEntranceChunks();
         return store;
+    }
+
+    /// <summary>Distance from a point to the centre line of the entrance ramp (infinity if there is none).</summary>
+    public float DistanceToEntranceAxis(Vector3 p)
+    {
+        if (!entranceTunnel) return float.PositiveInfinity;
+        Vector3 ab = entranceOutside - entranceInside;
+        float t = ab.sqrMagnitude > 0f ? Mathf.Clamp01(Vector3.Dot(p - entranceInside, ab) / ab.sqrMagnitude) : 0f;
+        return (p - (entranceInside + ab * t)).magnitude;
+    }
+
+    /// <summary>True for rock in the protected shell around the ramp: can't be dug, never has ore.</summary>
+    public bool IsEntranceProtected(Vector3 p) => DistanceToEntranceAxis(p) < entranceRadius + entranceProtectionMetres;
+
+    // Chunks along the ramp are always kept built (as if a player stood next to them), so the
+    // tunnel already exists when someone looks into the cave mouth instead of appearing piece by piece.
+    private readonly HashSet<Vector3Int> _entranceChunks = new HashSet<Vector3Int>();
+
+    private void RebuildEntranceChunks()
+    {
+        _entranceChunks.Clear();
+        if (!entranceTunnel) return;
+        float chunkMetres = Mathf.Min(chunkSize.x, Mathf.Min(chunkSize.y, chunkSize.z)) * voxelSize;
+        float pad = entranceRadius + entranceProtectionMetres + voxelSize * 2f;
+        float length = Vector3.Distance(entranceInside, entranceOutside);
+        int steps = Mathf.Max(1, Mathf.CeilToInt(length / (chunkMetres * 0.5f)));
+        for (int i = 0; i <= steps; i++)
+        {
+            Vector3 p = Vector3.Lerp(entranceInside, entranceOutside, i / (float)steps);
+            Vector3Int lo = GetChunkCoordFromPosition(p - Vector3.one * pad), hi = GetChunkCoordFromPosition(p + Vector3.one * pad);
+            for (int x = lo.x; x <= hi.x; x++)
+                for (int y = lo.y; y <= Mathf.Min(hi.y, maxYChunk); y++)
+                    for (int z = lo.z; z <= hi.z; z++)
+                        _entranceChunks.Add(new Vector3Int(x, y, z));
+        }
     }
 
     [Header("Structural Rules")]
@@ -343,6 +381,7 @@ public partial class World : NetworkBehaviour
                     Vector3Int p = new Vector3Int(x, y, z);
                     float old = _terrain.Get(p);
                     if (old >= 0f) continue; // Hitting empty air cannot mint more debris.
+                    if (IsEntranceProtected((Vector3)p * voxelSize)) continue;   // The ramp out stays intact.
                     string equipmentReason;
                     if (!CanMineExpeditionSample(p, edit.Miner, out equipmentReason))
                     { NotifyEquipmentMessage(edit.Miner, equipmentReason); continue; }
@@ -798,6 +837,7 @@ public partial class World : NetworkBehaviour
 
     private bool NearAnyPlayer(Vector3Int c, int distance)
     {
+        if (_entranceChunks.Contains(c)) return true;
         foreach (Transform player in _connectedPlayers)
         {
             if (player == null) continue;
@@ -821,6 +861,7 @@ public partial class World : NetworkBehaviour
         foreach (Transform player in _connectedPlayers) _lastStreamingCenters.Add(GetChunkCoordFromPosition(player.position));
         _lastStreamingView = viewDistanceInChunks; _lastStreamingSleep = sleepDistanceInChunks; _lastStreamingTop = maxYChunk;
         var required = new HashSet<Vector3Int>();
+        foreach (Vector3Int c in _entranceChunks) required.Add(c);
         foreach (Transform player in _connectedPlayers)
         {
             Vector3Int center = GetChunkCoordFromPosition(player.position);
@@ -854,7 +895,13 @@ public partial class World : NetworkBehaviour
         // Put both wake-ups and fresh chunks through the per-frame build budget.
         var missing = new List<Vector3Int>();
         foreach (Vector3Int c in required) if (!_activeChunks.ContainsKey(c)) missing.Add(c);
-        missing.Sort((a, b) => NearestStreamingDistance(a).CompareTo(NearestStreamingDistance(b)));
+        // The ramp first (so it's there before anyone looks in), then nearest to players.
+        missing.Sort((a, b) =>
+        {
+            bool ea = _entranceChunks.Contains(a), eb = _entranceChunks.Contains(b);
+            if (ea != eb) return ea ? -1 : 1;
+            return NearestStreamingDistance(a).CompareTo(NearestStreamingDistance(b));
+        });
         _chunksToGenerate.Clear(); _generationQueued.Clear();
         foreach (Vector3Int c in missing) { _generationQueued.Add(c); _chunksToGenerate.Enqueue(c); }
     }

@@ -221,6 +221,8 @@ public partial class World
         // Keep the starting workshop safe from random ore colliders.
         if (OreChunkGenerator.IsProtectedWorkshopPosition(c.Centre, oreChunkWorkshopSafeRadiusMetres))
         { return null; } // Don't permanently blacklist nodes when the radius is edited.
+        if (DistanceToEntranceAxis(c.Centre) < entranceRadius + entranceProtectionMetres + c.Radius + 1f)
+        { return null; } // No ore in or around the ramp out of the cave.
         Vector3Int anchor; Vector3 centre;
         if (!TryLocateEmbeddedOre(c,out anchor,out centre))
         { _oreRejected.Add(c.Id); return null; }
