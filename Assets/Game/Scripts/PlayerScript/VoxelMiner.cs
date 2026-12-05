@@ -33,6 +33,19 @@ public class VoxelMiner : NetworkBehaviour
     private float _sizeShownUntil;
     private GobminePlayerEquipment _gear;
     private GUIStyle _sizeStyle;
+    private Camera _viewCamera;
+
+    [Header("Crosshair")]
+    [SerializeField] private bool showCrosshair = true;
+    [SerializeField, Min(2f)] private float crosshairSize = 9f;
+    [SerializeField, Min(1f)] private float crosshairThickness = 2f;
+    [SerializeField] private Color crosshairColor = new Color(1f, 1f, 1f, 0.9f);
+    [Tooltip("Crosshair colour when nothing diggable is in reach.")]
+    [SerializeField] private Color crosshairOutOfReachColor = new Color(1f, 1f, 1f, 0.35f);
+
+    /// <summary>For a custom HUD: where the dig ray lands on screen (GUI coordinates, y down), and whether it hits something in reach.</summary>
+    public Vector2 AimScreenPoint { get; private set; }
+    public bool AimInReach { get; private set; }
 
     // For a custom HUD.
     /// <summary>Dig size picked with the scroll wheel (0 = smallest).</summary>
@@ -100,9 +113,75 @@ public class VoxelMiner : NetworkBehaviour
         MiningServerValidation.TryMineWith(this,cameraPivot,direction,reach,radius,amount,SwingInterval,terrainLayer,centreIntoRock);
     }
 
+    private Camera ViewCamera
+    {
+        get
+        {
+            if (_viewCamera != null && _viewCamera.isActiveAndEnabled) return _viewCamera;
+            _viewCamera = GetComponentInChildren<Camera>();
+            if (_viewCamera == null || !_viewCamera.isActiveAndEnabled) _viewCamera = Camera.main;
+            return _viewCamera;
+        }
+    }
+
+    /// <summary>
+    /// The dig ray starts at the camera pivot, which is not always exactly where the camera
+    /// is. Put the crosshair where that ray actually lands, so what you aim at is what you dig.
+    /// </summary>
+    private void UpdateAim()
+    {
+        AimScreenPoint = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+        AimInReach = false;
+        Camera cam = ViewCamera;
+        if (cam == null || cameraPivot == null) return;
+
+        float range = reach;
+        World world = World.Instance;
+        int mask = terrainLayer.value;
+        if (world != null) { range = Mathf.Min(reach, world.maxMineReach); mask |= 1 << world.terrainLayer; }
+
+        Vector3 aimPoint;
+        RaycastHit hit;
+        if (Physics.Raycast(cameraPivot.position, cameraPivot.forward, out hit, range, mask, QueryTriggerInteraction.Ignore) &&
+            !hit.collider.transform.IsChildOf(transform))
+        {
+            aimPoint = hit.point;
+            AimInReach = hit.collider.GetComponentInParent<Chunk>() != null || hit.collider.GetComponentInParent<MineableOreChunk>() != null;
+        }
+        else aimPoint = cameraPivot.position + cameraPivot.forward * range;
+
+        Vector3 screen = cam.WorldToScreenPoint(aimPoint);
+        if (screen.z > 0f) AimScreenPoint = new Vector2(screen.x, Screen.height - screen.y);
+    }
+
+    private void DrawCrosshair()
+    {
+        Vector2 c = AimScreenPoint;
+        float s = crosshairSize, t = crosshairThickness, gap = 3f;
+        Color old = GUI.color;
+        Texture tex = Texture2D.whiteTexture;
+        // Dark outline first so it reads on bright and dark rock alike.
+        GUI.color = new Color(0f, 0f, 0f, 0.6f);
+        DrawCross(tex, c, s + 1f, t + 2f, gap - 1f);
+        GUI.color = AimInReach ? crosshairColor : crosshairOutOfReachColor;
+        DrawCross(tex, c, s, t, gap);
+        GUI.color = old;
+    }
+
+    private static void DrawCross(Texture tex, Vector2 c, float s, float t, float gap)
+    {
+        GUI.DrawTexture(new Rect(c.x - gap - s, c.y - t * 0.5f, s, t), tex);
+        GUI.DrawTexture(new Rect(c.x + gap, c.y - t * 0.5f, s, t), tex);
+        GUI.DrawTexture(new Rect(c.x - t * 0.5f, c.y - gap - s, t, s), tex);
+        GUI.DrawTexture(new Rect(c.x - t * 0.5f, c.y + gap, t, s), tex);
+    }
+
     private void OnGUI()
     {
-        if (!isLocalPlayer || GobminePlayerEquipment.LocalMenuOpen || GobminePlayerEquipment.UseCustomHud) return;
+        if (!isLocalPlayer || GobminePlayerEquipment.LocalMenuOpen) return;
+        if (Event.current.type == EventType.Repaint) UpdateAim();
+        if (GobminePlayerEquipment.UseCustomHud) return;
+        if (showCrosshair && Event.current.type == EventType.Repaint) DrawCrosshair();
         int owned = Gear != null ? Gear.MiningLevel(ShopCatalog.MiningStat.Size) : 0;
         if (owned <= 0 && Time.unscaledTime > _sizeShownUntil) return;   // Nothing to pick yet.
 
@@ -115,6 +194,6 @@ public class VoxelMiner : NetworkBehaviour
         string text = owned > 0
             ? $"Dig size {_sizeStep + 1}/{owned + 1}  ({radius * 2f:0.##} m)  - scroll to change"
             : "Dig size upgrades are in the shop";
-        GUI.Label(new Rect(Screen.width * 0.5f - 200f, Screen.height * 0.5f + 24f, 400f, 22f), text, _sizeStyle);
+        GUI.Label(new Rect(AimScreenPoint.x - 200f, AimScreenPoint.y + 18f, 400f, 22f), text, _sizeStyle);
     }
 }
