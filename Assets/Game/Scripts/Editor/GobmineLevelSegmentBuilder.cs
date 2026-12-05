@@ -334,9 +334,9 @@ public static class GobmineLevelSegmentBuilder
             {
                 float wx = TerrainOrigin.x + (xi + 0.5f) * TerrainSize / ares, wz = TerrainOrigin.y + (zi + 0.5f) * TerrainSize / ares;
                 float steep = data.GetSteepness((xi + 0.5f) / ares, (zi + 0.5f) / ares);
-                float path = PathAmount(wx, wz, mouth);
+                float onPath = PathAmount(wx, wz, mouth);
                 float r = rock != null ? Mathf.InverseLerp(24f, 38f, steep) : 0f;
-                float d = dirt != null ? Mathf.Clamp01(path) * (1f - r) : 0f;
+                float d = dirt != null ? Mathf.Clamp01(onPath) * (1f - r) : 0f;
                 float g = Mathf.Max(0f, 1f - r - d);
                 int k = 0;
                 if (grass != null) alpha[zi, xi, k++] = g;
