@@ -25,6 +25,7 @@ namespace Inventory
 			Type = type;
 			chestTypeId = type != null ? type.chestTypeId : 0;
 			CreateContainer();
+			ChestModel.Apply(this, Type);
 		}
 
 		private void CreateContainer()
@@ -54,6 +55,7 @@ namespace Inventory
 			}
 
 			CreateContainer();
+			ChestModel.Apply(this, Type);
 			slots.Callback += OnClientSync;
 			PlayerInventory.ReadAll(slots, Container);
 		}

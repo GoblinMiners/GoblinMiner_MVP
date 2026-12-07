@@ -15,5 +15,14 @@ namespace Inventory
 		public ItemType[] allowedTypes;
 
 		public GameObject prefab;
+
+		[Tooltip("Model shown for this chest (any mesh prefab, e.g. a chest from an art pack). Its colliders are removed and the chest's box collider is fitted to it. Empty = a simple wooden chest built from boxes.")]
+		public GameObject model;
+
+		[Tooltip("Uniform scale applied to the model.")]
+		[Min(0.05f)] public float modelScale = 1f;
+
+		[Tooltip("Extra turn (degrees around Y) so the model's front faces the chest's front.")]
+		public float modelYaw = 0f;
 	}
 }

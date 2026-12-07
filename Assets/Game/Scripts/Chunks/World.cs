@@ -234,7 +234,7 @@ public partial class World : NetworkBehaviour
         ResetRuntimeState();
         if (!InitializeMaterialWorld()) return;
         RemoveSceneWorldItems(); // Converted to network pickups in a new world.
-        ShopCounter.EnsureExists(shopCounterPosition, gameObject.scene);
+        if (buildShopInCave) ShopCounter.EnsureExists(shopCounterPosition, gameObject.scene);
         foreach (Transform player in _connectedPlayers)
             if (player != null) RegisterInventory(player.GetComponent<PlayerInventory>());
         InitializeCeilingScanner();
@@ -257,7 +257,7 @@ public partial class World : NetworkBehaviour
             uint id = resourcePickupPrefab.GetComponent<NetworkIdentity>().assetId;
             if (!NetworkClient.prefabs.ContainsKey(id)) NetworkClient.RegisterPrefab(resourcePickupPrefab);
         }
-        if (!isServer) { RemoveSceneWorldItems(); ShopCounter.EnsureExists(shopCounterPosition, gameObject.scene); RequestSnapshot(); }
+        if (!isServer) { RemoveSceneWorldItems(); if (buildShopInCave) ShopCounter.EnsureExists(shopCounterPosition, gameObject.scene); RequestSnapshot(); }
     }
 
     public override void OnStopServer()

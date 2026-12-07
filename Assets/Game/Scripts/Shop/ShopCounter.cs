@@ -55,10 +55,25 @@ public sealed class ShopCounter : MonoBehaviour, IInteractable, IInteractPrompt
     {
         all.RemoveAll(c => c == null);
         if (all.Count > 0) return;
+        Build(position, Quaternion.identity, scene);
+    }
 
+    /// <summary>True if this scene already holds a shop counter (placed by hand or built).</summary>
+    public static bool SceneHasCounter(UnityEngine.SceneManagement.Scene scene)
+    {
+        all.RemoveAll(c => c == null);
+        foreach (ShopCounter c in all) if (c.gameObject.scene == scene) return true;
+        foreach (GameObject root in scene.GetRootGameObjects())
+            if (root.GetComponentInChildren<ShopCounter>(true) != null) return true;
+        return false;
+    }
+
+    /// <summary>Builds the default counter (a 1 m tall box with a SHOP sign) with its centre at this position.</summary>
+    public static ShopCounter Build(Vector3 position, Quaternion rotation, UnityEngine.SceneManagement.Scene scene)
+    {
         GameObject counter = GameObject.CreatePrimitive(PrimitiveType.Cube);
         counter.name = "Shop Counter";
-        counter.transform.position = position;
+        counter.transform.SetPositionAndRotation(position, rotation);
         counter.transform.localScale = new Vector3(2f, 1f, 0.8f);
         var renderer = counter.GetComponent<Renderer>();
         if (renderer != null) renderer.material.color = new Color(0.55f, 0.36f, 0.18f);
@@ -76,8 +91,9 @@ public sealed class ShopCounter : MonoBehaviour, IInteractable, IInteractPrompt
         text.color = Color.yellow;
         sign.AddComponent<ShopSignFacesCamera>();
 
-        counter.AddComponent<ShopCounter>();
+        var shop = counter.AddComponent<ShopCounter>();
         if (scene.IsValid() && scene.isLoaded && counter.scene != scene)
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(counter, scene);
+        return shop;
     }
 }

@@ -9,7 +9,9 @@ public partial class World
 {
     [Header("Expedition - optional; use a NEW save slot")]
     public GobmineExpeditionSettings expeditionSettings;
-    [Tooltip("Where the default shop counter stands. Ignored if the scene has its own ShopCounter.")]
+    [Tooltip("Also build a shop counter in the cave. Off: the shop stands outside in StartLvl (ShopPlacement).")]
+    public bool buildShopInCave = false;
+    [Tooltip("Where the cave shop counter stands, if built. Ignored if the scene has its own ShopCounter.")]
     public Vector3 shopCounterPosition = new Vector3(0f, -3.5f, 8f);
     private GobmineExpeditionSettings _runtimeExpeditionSettings;
     public GobmineExpeditionSettings ExpeditionProfile => _runtimeExpeditionSettings != null ? _runtimeExpeditionSettings : expeditionSettings;
