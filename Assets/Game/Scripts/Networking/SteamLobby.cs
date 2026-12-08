@@ -255,6 +255,22 @@ public class SteamLobby : MonoBehaviour
 #endif
     }
 
+    /// <summary>
+    /// True when Steam's overlay (Shift+Tab) is running in this game. Steam only adds it to games
+    /// launched through Steam, so it's false in the editor and in test builds started by hand.
+    /// </summary>
+    public bool OverlayAvailable
+    {
+        get
+        {
+#if GOBMINE_STEAMWORKS
+            return SteamUtils.IsOverlayEnabled();
+#else
+            return false;
+#endif
+        }
+    }
+
     /// <summary>True when there's a Steam lobby to invite friends into.</summary>
     public bool CanInvite
     {

@@ -52,6 +52,7 @@ public class MenuController : MonoBehaviour
     private VisualElement _friendsSection;
     private ScrollView _friendsList;
     private Button _refreshFriendsButton;
+    private Button _overlayButton;
     private float _nextFriendsRefresh;
     private Toggle[] _playerReadies = new Toggle[4];
 
@@ -316,6 +317,7 @@ public class MenuController : MonoBehaviour
         _friendsSection = root.Q<VisualElement>("FriendsSection");
         _friendsList = root.Q<ScrollView>("FriendsList");
         _refreshFriendsButton = root.Q<Button>("RefreshFriendsButton");
+        _overlayButton = root.Q<Button>("InviteButton");
         if (_codeBar == null && _waitingRoomContainer != null)
         {
             // Older layout without the lobby panel: a small bar in the top-right corner.
@@ -335,6 +337,8 @@ public class MenuController : MonoBehaviour
         }
         if (_copyCodeButton != null) _copyCodeButton.clicked += CopyCode;
         if (_refreshFriendsButton != null) _refreshFriendsButton.clicked += RefreshFriends;
+        // Steam's own invite screen. Only shown when Steam's overlay is running (game launched from Steam).
+        if (_overlayButton != null) _overlayButton.clicked += () => { if (SteamLobby.Instance != null) SteamLobby.Instance.OpenInviteDialog(); };
         RefreshCodeBar();
     }
 
@@ -366,6 +370,8 @@ public class MenuController : MonoBehaviour
         }
         if (_copyCodeButton != null) { _copyCodeButton.text = "Copy code"; _copyCodeButton.SetEnabled(steam); }
         if (_friendsSection != null) _friendsSection.style.display = steam ? DisplayStyle.Flex : DisplayStyle.None;
+        if (_overlayButton != null)
+            _overlayButton.style.display = steam && SteamLobby.Instance.CanInvite && SteamLobby.Instance.OverlayAvailable ? DisplayStyle.Flex : DisplayStyle.None;
         SetLobbyStatus(steam ? "Friends type this code on Join a Lobby, or accept your Steam invite."
             : local ? "No Steam: friends join with your IP address (localhost on this PC)."
             : GobmineSteam.Active ? "Setting up the lobby..." : "");

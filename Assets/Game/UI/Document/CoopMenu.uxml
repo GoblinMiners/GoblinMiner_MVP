@@ -65,6 +65,7 @@
                         <ui:Label text="Invite Steam friends" name="FriendsTitle" style="font-size: 30px; color: rgb(236, 236, 236); -unity-font-style: bold;"/>
                         <ui:Button text="Refresh" name="RefreshFriendsButton" style="height: 44px; font-size: 22px; margin-right: 0; border-top-left-radius: 6px; border-top-right-radius: 6px; border-bottom-right-radius: 6px; border-bottom-left-radius: 6px;"/>
                     </ui:VisualElement>
+                    <ui:Button text="Open Steam overlay" name="InviteButton" style="height: 48px; font-size: 22px; margin-left: 0; margin-right: 0; margin-bottom: 10px; display: none; border-top-left-radius: 6px; border-top-right-radius: 6px; border-bottom-right-radius: 6px; border-bottom-left-radius: 6px;"/>
                     <ui:ScrollView name="FriendsList" mode="Vertical" horizontal-scroller-visibility="Hidden" style="flex-grow: 1; background-color: rgba(0, 0, 0, 0.2); border-top-left-radius: 6px; border-top-right-radius: 6px; border-bottom-right-radius: 6px; border-bottom-left-radius: 6px; padding-top: 6px; padding-bottom: 6px; padding-left: 6px; padding-right: 6px;"/>
                 </ui:VisualElement>
                 <ui:Label name="LobbyStatus" style="font-size: 22px; color: rgb(160, 174, 192); margin-top: 12px; white-space: normal; -unity-text-align: middle-center;"/>
