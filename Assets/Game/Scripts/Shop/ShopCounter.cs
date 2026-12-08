@@ -76,7 +76,8 @@ public sealed class ShopCounter : MonoBehaviour, IInteractable, IInteractPrompt
         counter.transform.SetPositionAndRotation(position, rotation);
         counter.transform.localScale = new Vector3(2f, 1f, 0.8f);
         var renderer = counter.GetComponent<Renderer>();
-        if (renderer != null) renderer.material.color = new Color(0.55f, 0.36f, 0.18f);
+        // In the editor (Gobmine/Shop menu) the tool gives it a saved material instead.
+        if (renderer != null && Application.isPlaying) renderer.material.color = new Color(0.55f, 0.36f, 0.18f);
 
         var sign = new GameObject("Sign");
         sign.transform.SetParent(counter.transform, false);
