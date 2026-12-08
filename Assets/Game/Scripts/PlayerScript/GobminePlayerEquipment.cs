@@ -63,6 +63,26 @@ public sealed class GobminePlayerEquipment : NetworkBehaviour
         return catalog.miningSize.Value(Mathf.Clamp(sizeStep, 0, miningSizeLevel));
     }
 
+    /// <summary>Resources path of the expedition settings, so the shop works without the cave loaded.</summary>
+    public const string ShopRecipesResource = "Gobmine/ExpeditionSettings";
+    private static GobmineExpeditionSettings _shopRecipesAsset;
+
+    /// <summary>
+    /// Where the shop's upgrade recipes come from: the cave's World when it's loaded, otherwise the
+    /// same settings asset loaded from Resources. The shop stands outside in StartLvl, where the
+    /// cave (and its World) is often closed, so it must not depend on the World.
+    /// </summary>
+    public static GobmineExpeditionSettings ShopRecipes
+    {
+        get
+        {
+            World world = World.Instance;
+            if (world != null && world.ExpeditionEnabled) return world.ExpeditionProfile;
+            if (_shopRecipesAsset == null) _shopRecipesAsset = Resources.Load<GobmineExpeditionSettings>(ShopRecipesResource);
+            return _shopRecipesAsset;
+        }
+    }
+
     /// <summary>Debug shopping (free purchases) is only offered in the Editor and development builds.</summary>
     public static bool DebugShoppingAllowed => Application.isEditor || Debug.isDebugBuild;
     public bool FreeShopping => freeShopping && DebugShoppingAllowed;
@@ -204,10 +224,10 @@ public sealed class GobminePlayerEquipment : NetworkBehaviour
             }
         }
 
-        World world = World.Instance;
-        if (world != null && world.ExpeditionEnabled)
+        GobmineExpeditionSettings profile = ShopRecipes;
+        if (profile != null && profile.recipes != null)
         {
-            var recipes = world.ExpeditionProfile.recipes;
+            var recipes = profile.recipes;
             for (int i = 0; i < recipes.Length; i++)
             {
                 var r = recipes[i];
@@ -328,9 +348,9 @@ public sealed class GobminePlayerEquipment : NetworkBehaviour
     private void CmdBuyUpgrade(int recipeIndex)
     {
         if (!ServerCanShop(out string message)) { ServerMessage(message); return; }
-        World world = World.Instance;
-        if (world == null || !world.ExpeditionEnabled) { ServerMessage("The shop is not open in this world."); return; }
-        var recipes = world.ExpeditionProfile.recipes;
+        GobmineExpeditionSettings profile = ShopRecipes;
+        if (profile == null || profile.recipes == null) { ServerMessage("The shop has no upgrades set up."); return; }
+        var recipes = profile.recipes;
         if (recipeIndex < 0 || recipeIndex >= recipes.Length) return;
 
         var recipe = recipes[recipeIndex];
@@ -358,7 +378,11 @@ public sealed class GobminePlayerEquipment : NetworkBehaviour
 
         int leftover = _inventory.AddItem(offer.item, offer.amount);
         // Anything that did not fit is put on the ground in front of the buyer, never lost.
-        if (leftover > 0 && World.Instance != null) World.Instance.ServerDropItem(_inventory, offer.item, leftover);
+        if (leftover > 0)
+        {
+            if (World.Instance != null) World.Instance.ServerDropItem(_inventory, offer.item, leftover);
+            else ServerMessage($"{leftover} {offer.item.itemName} didn't fit in your bag.");   // No cave world to drop it into.
+        }
         ServerMessage("Bought " + offer.amount + " " + offer.item.itemName + ".");
     }
 
@@ -418,17 +442,19 @@ public sealed class GobminePlayerEquipment : NetworkBehaviour
 
     private void OnGUI()
     {
+        if (!isLocalPlayer) return;
         World world = World.Instance;
-        if (!isLocalPlayer || world == null || !world.ExpeditionEnabled) return;
+        bool inCave = world != null && world.ExpeditionEnabled;
 
-        if (!UseCustomHud)
+        // The depth line only means something while the cave is loaded; the shop works either way.
+        if (inCave && !UseCustomHud)
         GUI.Box(new Rect(12, Screen.height - 74, 640, 60),
             $"Depth {world.DepthAt(transform.position):0.0} m | Rock x{world.DepthHardnessMultiplier(transform.position):0.0} harder | Tool tier {ToolTier}\n" +
             $"Speed {MiningLevel(ShopCatalog.MiningStat.Speed)} | Power {MiningLevel(ShopCatalog.MiningStat.Power)} | Dig size {MiningLevel(ShopCatalog.MiningStat.Size)} | Shop: E at the counter");
         if (!UseCustomHud && Time.unscaledTime < _messageUntil) GUI.Box(new Rect(12, Screen.height - 116, 620, 38), _message);
         if (!_shopOpen || UseCustomShopUI) return;
 
-        var settings = world.ExpeditionProfile;
+        var settings = ShopRecipes;
         GUILayout.BeginArea(new Rect(20, 100, Mathf.Min(680, Screen.width - 40), Mathf.Min(620, Screen.height - 210)), GUI.skin.box);
         GUILayout.Label("SHOP - pay with what is in your bag. Upgrades are yours alone.");
         _scroll = GUILayout.BeginScrollView(_scroll);
@@ -466,7 +492,7 @@ public sealed class GobminePlayerEquipment : NetworkBehaviour
 
         GUILayout.Label("UPGRADES");
         var owned = new StringBuilder();
-        for (int i = 0; i < settings.recipes.Length; i++)
+        for (int i = 0; settings != null && settings.recipes != null && i < settings.recipes.Length; i++)
         {
             var r = settings.recipes[i];
             if (Has(r.unlock)) { owned.Append(owned.Length > 0 ? ", " : "").Append(r.label); continue; }
