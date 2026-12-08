@@ -37,6 +37,8 @@ public partial class World : NetworkBehaviour
     [Min(1f)] public float entranceRadius = 2f;
     [Tooltip("Rock this thick around the ramp can't be dug and has no ore, so the way out always stays a clean tunnel.")]
     [Min(0f)] public float entranceProtectionMetres = 2.5f;
+    [Tooltip("No ore (veins or ore lumps) within this many metres of the ramp's walls.")]
+    [Min(0f)] public float entranceOreFreeMetres = 6f;
 
     /// <summary>Height of the top of the rock (nothing is generated above it: the outdoor level sits there).</summary>
     public float TopOfRockY => (maxYChunk + 1) * chunkSize.y * voxelSize;
@@ -60,6 +62,10 @@ public partial class World : NetworkBehaviour
 
     /// <summary>True for rock in the protected shell around the ramp: can't be dug, never has ore.</summary>
     public bool IsEntranceProtected(Vector3 p) => DistanceToEntranceAxis(p) < entranceRadius + entranceProtectionMetres;
+
+    /// <summary>True near the ramp out of the cave, where no ore may appear (wider than the undiggable shell).</summary>
+    public bool IsEntranceOreFree(Vector3 p, float extraRadius = 0f) =>
+        DistanceToEntranceAxis(p) < entranceRadius + Mathf.Max(entranceOreFreeMetres, entranceProtectionMetres) + extraRadius;
 
     // Chunks along the ramp are always kept built (as if a player stood next to them), so the
     // tunnel already exists when someone looks into the cave mouth instead of appearing piece by piece.
