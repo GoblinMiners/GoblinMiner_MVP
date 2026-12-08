@@ -27,6 +27,69 @@ public partial class World : NetworkBehaviour
     public int maxYChunk = 4;
     [Min(1)] public int chunkBuildsPerFrame = 2;
 
+    [Header("Cave entrance (ramp up to the outdoor level)")]
+    [Tooltip("Dig a fixed ramp tunnel from the spawn room up through the top of the rock, to the cave mouth in StartLvl. Part of the generated rock, so old saves keep working.")]
+    public bool entranceTunnel = true;
+    [Tooltip("Centre of the tunnel where it starts, inside the spawn room (floor = centre - radius).")]
+    public Vector3 entranceInside = new Vector3(0f, -2f, -10f);
+    [Tooltip("Centre of the tunnel where it ends, just above the top of the rock.")]
+    public Vector3 entranceOutside = new Vector3(0f, 22f, -54f);
+    [Min(1f)] public float entranceRadius = 2f;
+    [Tooltip("Rock this thick around the ramp can't be dug and has no ore, so the way out always stays a clean tunnel.")]
+    [Min(0f)] public float entranceProtectionMetres = 2.5f;
+    [Tooltip("No ore (veins or ore lumps) within this many metres of the ramp's walls.")]
+    [Min(0f)] public float entranceOreFreeMetres = 6f;
+
+    /// <summary>Height of the top of the rock (nothing is generated above it: the outdoor level sits there).</summary>
+    public float TopOfRockY => (maxYChunk + 1) * chunkSize.y * voxelSize;
+
+    private TerrainDensityStore NewTerrainStore()
+    {
+        var store = new TerrainDensityStore(chunkSize, voxelSize, _caverns);
+        if (entranceTunnel) store.SetEntranceTunnel(entranceInside, entranceOutside, entranceRadius);
+        RebuildEntranceChunks();
+        return store;
+    }
+
+    /// <summary>Distance from a point to the centre line of the entrance ramp (infinity if there is none).</summary>
+    public float DistanceToEntranceAxis(Vector3 p)
+    {
+        if (!entranceTunnel) return float.PositiveInfinity;
+        Vector3 ab = entranceOutside - entranceInside;
+        float t = ab.sqrMagnitude > 0f ? Mathf.Clamp01(Vector3.Dot(p - entranceInside, ab) / ab.sqrMagnitude) : 0f;
+        return (p - (entranceInside + ab * t)).magnitude;
+    }
+
+    /// <summary>True for rock in the protected shell around the ramp: can't be dug, never has ore.</summary>
+    public bool IsEntranceProtected(Vector3 p) => DistanceToEntranceAxis(p) < entranceRadius + entranceProtectionMetres;
+
+    /// <summary>True near the ramp out of the cave, where no ore may appear (wider than the undiggable shell).</summary>
+    public bool IsEntranceOreFree(Vector3 p, float extraRadius = 0f) =>
+        DistanceToEntranceAxis(p) < entranceRadius + Mathf.Max(entranceOreFreeMetres, entranceProtectionMetres) + extraRadius;
+
+    // Chunks along the ramp are always kept built (as if a player stood next to them), so the
+    // tunnel already exists when someone looks into the cave mouth instead of appearing piece by piece.
+    private readonly HashSet<Vector3Int> _entranceChunks = new HashSet<Vector3Int>();
+
+    private void RebuildEntranceChunks()
+    {
+        _entranceChunks.Clear();
+        if (!entranceTunnel) return;
+        float chunkMetres = Mathf.Min(chunkSize.x, Mathf.Min(chunkSize.y, chunkSize.z)) * voxelSize;
+        float pad = entranceRadius + entranceProtectionMetres + voxelSize * 2f;
+        float length = Vector3.Distance(entranceInside, entranceOutside);
+        int steps = Mathf.Max(1, Mathf.CeilToInt(length / (chunkMetres * 0.5f)));
+        for (int i = 0; i <= steps; i++)
+        {
+            Vector3 p = Vector3.Lerp(entranceInside, entranceOutside, i / (float)steps);
+            Vector3Int lo = GetChunkCoordFromPosition(p - Vector3.one * pad), hi = GetChunkCoordFromPosition(p + Vector3.one * pad);
+            for (int x = lo.x; x <= hi.x; x++)
+                for (int y = lo.y; y <= Mathf.Min(hi.y, maxYChunk); y++)
+                    for (int z = lo.z; z <= hi.z; z++)
+                        _entranceChunks.Add(new Vector3Int(x, y, z));
+        }
+    }
+
     [Header("Structural Rules")]
     // Retained for old scenes and Editor tools. New roof rule uses metres below.
     [HideInInspector] public int minCeilingThickness = 2;
@@ -150,6 +213,11 @@ public partial class World : NetworkBehaviour
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
+        // Chunks, pickups, chests and the shop are created in the active scene: make it this one,
+        // so they close with the cave and not with the outdoor level (see LevelSegmentSceneActivator).
+        if (gameObject.scene.IsValid() && gameObject.scene.isLoaded &&
+            UnityEngine.SceneManagement.SceneManager.GetActiveScene() != gameObject.scene)
+            UnityEngine.SceneManagement.SceneManager.SetActiveScene(gameObject.scene);
     }
 
     private void OnDestroy()
@@ -172,7 +240,7 @@ public partial class World : NetworkBehaviour
         ResetRuntimeState();
         if (!InitializeMaterialWorld()) return;
         RemoveSceneWorldItems(); // Converted to network pickups in a new world.
-        ShopCounter.EnsureExists(shopCounterPosition);
+        if (buildShopInCave) ShopCounter.EnsureExists(shopCounterPosition, gameObject.scene);
         foreach (Transform player in _connectedPlayers)
             if (player != null) RegisterInventory(player.GetComponent<PlayerInventory>());
         InitializeCeilingScanner();
@@ -195,7 +263,7 @@ public partial class World : NetworkBehaviour
             uint id = resourcePickupPrefab.GetComponent<NetworkIdentity>().assetId;
             if (!NetworkClient.prefabs.ContainsKey(id)) NetworkClient.RegisterPrefab(resourcePickupPrefab);
         }
-        if (!isServer) { RemoveSceneWorldItems(); ShopCounter.EnsureExists(shopCounterPosition); RequestSnapshot(); }
+        if (!isServer) { RemoveSceneWorldItems(); if (buildShopInCave) ShopCounter.EnsureExists(shopCounterPosition, gameObject.scene); RequestSnapshot(); }
     }
 
     public override void OnStopServer()
@@ -319,6 +387,7 @@ public partial class World : NetworkBehaviour
                     Vector3Int p = new Vector3Int(x, y, z);
                     float old = _terrain.Get(p);
                     if (old >= 0f) continue; // Hitting empty air cannot mint more debris.
+                    if (IsEntranceProtected((Vector3)p * voxelSize)) continue;   // The ramp out stays intact.
                     string equipmentReason;
                     if (!CanMineExpeditionSample(p, edit.Miner, out equipmentReason))
                     { NotifyEquipmentMessage(edit.Miner, equipmentReason); continue; }
@@ -666,7 +735,7 @@ public partial class World : NetworkBehaviour
             _terrain = null; _densityReader = null; IsReady = false;
             Debug.LogError("[Gobmine Materials] " + ex.Message); NetworkClient.Disconnect(); return;
         }
-        _terrain = new TerrainDensityStore(chunkSize, voxelSize, _caverns);
+        _terrain = NewTerrainStore();
         _densityReader = _terrain.Get;
         ResetOreChunks();
         InitializeOreChunkGenerator();
@@ -774,6 +843,7 @@ public partial class World : NetworkBehaviour
 
     private bool NearAnyPlayer(Vector3Int c, int distance)
     {
+        if (_entranceChunks.Contains(c)) return true;
         foreach (Transform player in _connectedPlayers)
         {
             if (player == null) continue;
@@ -797,6 +867,7 @@ public partial class World : NetworkBehaviour
         foreach (Transform player in _connectedPlayers) _lastStreamingCenters.Add(GetChunkCoordFromPosition(player.position));
         _lastStreamingView = viewDistanceInChunks; _lastStreamingSleep = sleepDistanceInChunks; _lastStreamingTop = maxYChunk;
         var required = new HashSet<Vector3Int>();
+        foreach (Vector3Int c in _entranceChunks) required.Add(c);
         foreach (Transform player in _connectedPlayers)
         {
             Vector3Int center = GetChunkCoordFromPosition(player.position);
@@ -830,7 +901,13 @@ public partial class World : NetworkBehaviour
         // Put both wake-ups and fresh chunks through the per-frame build budget.
         var missing = new List<Vector3Int>();
         foreach (Vector3Int c in required) if (!_activeChunks.ContainsKey(c)) missing.Add(c);
-        missing.Sort((a, b) => NearestStreamingDistance(a).CompareTo(NearestStreamingDistance(b)));
+        // The ramp first (so it's there before anyone looks in), then nearest to players.
+        missing.Sort((a, b) =>
+        {
+            bool ea = _entranceChunks.Contains(a), eb = _entranceChunks.Contains(b);
+            if (ea != eb) return ea ? -1 : 1;
+            return NearestStreamingDistance(a).CompareTo(NearestStreamingDistance(b));
+        });
         _chunksToGenerate.Clear(); _generationQueued.Clear();
         foreach (Vector3Int c in missing) { _generationQueued.Add(c); _chunksToGenerate.Enqueue(c); }
     }

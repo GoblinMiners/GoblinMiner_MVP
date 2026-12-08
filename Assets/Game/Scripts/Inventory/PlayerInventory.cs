@@ -185,6 +185,12 @@ namespace Inventory
 			if (inventoryUIPrefab == null) return;
 
 			inventoryUI = Instantiate(inventoryUIPrefab);
+			// Local UI only. A NetworkIdentity on it (easy to add by accident) makes Mirror stop Play
+			// mode when another level loads, so remove any.
+			foreach (NetworkIdentity stray in inventoryUI.GetComponentsInChildren<NetworkIdentity>(true))
+				DestroyImmediate(stray);
+			// Keep it when the level it was created in closes (StartLvl -> DemoLvl). Destroyed in OnStopLocalPlayer.
+			DontDestroyOnLoad(inventoryUI);
 			window = inventoryUI.GetComponentInChildren<InventoryWindow>();
 
 			if (window != null)

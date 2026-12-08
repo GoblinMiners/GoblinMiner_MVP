@@ -75,7 +75,7 @@ public partial class World
                 seed=saved.Seed;
             }
             InitializeExpeditionGenerator();
-            _terrain=new TerrainDensityStore(chunkSize,voxelSize,_caverns);_densityReader=_terrain.Get;
+            _terrain=NewTerrainStore();_densityReader=_terrain.Get;
             _materials=new TerrainMaterialGenerator(seed,materialCatalog,voxelSize,ExpeditionEnabled ? ExpeditionProfile.surfaceReferenceY : 0f);
             InitializeOreChunkGenerator();
             _resourcePiles=new ResourcePileStore();
@@ -133,7 +133,10 @@ public partial class World
         if(_materials==null)return 1;
         int id;if(_materialCache.TryGetValue(cell,out id))return id;
         if(_materialCache.Count>=131072)_materialCache.Clear();
-        id=_materials.GetSolidMaterial(cell);_materialCache[cell]=id;return id;
+        id=_materials.GetSolidMaterial(cell);
+        // Plain rock around the ramp out of the cave: no ore veins in its walls.
+        if(id!=materialCatalog.baseStoneId && IsEntranceOreFree(((Vector3)cell+Vector3.one*0.5f)*voxelSize))id=materialCatalog.baseStoneId;
+        _materialCache[cell]=id;return id;
     }
     public TerrainCellInfo GetCellInfo(Vector3Int cell)
     {

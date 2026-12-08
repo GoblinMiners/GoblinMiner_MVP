@@ -587,7 +587,7 @@ MonoBehaviour:
   minPlayers: 1
   roomPlayerPrefab: {fileID: 7733418611237428296, guid: 9fce0fd90bfd651429253b05c45a77eb, type: 3}
   RoomScene: Assets/Game/Scene/Menu.unity
-  GameplayScene: Assets/Game/Scene/DemoLvl.unity
+  GameplayScene: Assets/Game/Scene/StartLvl.unity
   _allPlayersReady: 0
   clientIndex: 0
 --- !u!1660057539 &9223372036854775807

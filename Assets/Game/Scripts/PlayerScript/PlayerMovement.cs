@@ -329,10 +329,14 @@ public class PlayerMovement : NetworkBehaviour
     private void UpdateMotor(bool menuOpen)
     {
         World world = World.Instance;
-        if (world == null || !world.IsReady)
+        // Outdoors (no cave loaded yet, or standing above the top of the rock) there is no cave
+        // terrain to wait for. In the cave, wait until the terrain has arrived so we can't fall through.
+        bool outdoors = world == null || transform.position.y >= world.TopOfRockY;
+        if (!outdoors && !world.IsReady)
         { MovementStatus = "Waiting for world / terrain snapshot"; TerrainWaitFrames++; return; }
-        if (Physics.GetIgnoreLayerCollision(gameObject.layer, world.terrainLayer) ||
-            (_controller.excludeLayers.value & (1 << world.terrainLayer)) != 0)
+        int terrainLayer = world != null ? world.terrainLayer : 0;
+        if (Physics.GetIgnoreLayerCollision(gameObject.layer, terrainLayer) ||
+            (_controller.excludeLayers.value & (1 << terrainLayer)) != 0)
         {
             MovementStatus = "Player/terrain collision is disabled in Physics layers or controller overrides";
             WarnThrottled(MovementStatus); return;

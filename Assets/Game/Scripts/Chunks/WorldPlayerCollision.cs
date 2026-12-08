@@ -21,6 +21,8 @@ public partial class World
     public bool TryPreparePlayerCollision(Bounds sweptBody, out string reason)
     {
         reason = null;
+        // Entirely above the rock: that's the outdoor level, there is no cave terrain to wait for.
+        if (sweptBody.min.y >= TopOfRockY) return true;
         if (_terrain == null || !IsReady || _receivingSnapshot)
         { reason = "Waiting for terrain snapshot/startup"; PlayerCollisionWaits++; return false; }
         Vector3 metres = (Vector3)chunkSize * voxelSize;
@@ -28,8 +30,9 @@ public partial class World
         if (!PlayerMotorRules.ChunkRange(sweptBody, metres, 64, out low, out high))
         { reason = "Invalid or excessively large movement bounds"; PlayerCollisionWaits++; return false; }
         // maxYChunk is a generation limit, NOT an empty-space declaration.
-        if (high.y > maxYChunk)
-        { reason = "Above generated terrain limit (World / Max Y Chunk)"; PlayerCollisionWaits++; return false; }
+        // Nothing is generated above maxYChunk (the outdoor level is up there): only prepare up to it.
+        if (high.y > maxYChunk) high.y = maxYChunk;
+        if (low.y > high.y) return true;
         if (_playerCollisionFrame != Time.frameCount)
         { _playerCollisionFrame = Time.frameCount; _playerCollisionBuilds = 0; _playerCollisionBuildMilliseconds = 0; }
         bool builtAny = false;
@@ -84,6 +87,7 @@ public partial class World
     public bool PlayerCentreInsideSolidCell(Vector3 worldCentre)
     {
         if (_terrain == null || !PlayerMotorRules.Finite(worldCentre) || voxelSize <= 0f) return false;
+        if (worldCentre.y >= TopOfRockY) return false;   // Outdoors, above the rock.
         Vector3Int cell = Vector3Int.FloorToInt(worldCentre / voxelSize);
         return TerrainQuery.CellState(cell, _densityReader) == TerrainCellState.Solid;
     }

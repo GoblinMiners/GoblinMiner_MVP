@@ -16,3 +16,6 @@ MonoBehaviour:
   slotCount: 24
   allowedTypes: 
   prefab: {fileID: 7794843542585273915, guid: c48fb7c56f8b55b4c9ad038b5f36079d, type: 3}
+  model: {fileID: 8814270525837546205, guid: ef859a6b9254ae08c46fe410c9babd0f, type: 3}
+  modelScale: 1
+  modelYaw: 0

@@ -54,6 +54,12 @@ namespace Mirror
                     // because this function would return afterwards.
                     else
                     {
+                        // GOBMINE CHANGE: in Play mode, objects instantiated at runtime from a prefab
+                        // (pooled rubble, pickups waiting to be spawned) are not scene objects. This
+                        // check also runs when a level is loaded additively during play, and would
+                        // otherwise stop Play mode because of them. Builds are unaffected.
+                        if (EditorApplication.isPlaying && identity.assetId != 0) continue;
+
                         // there are two cases where sceneId == 0:
                         // if we have a prefab open in the prefab scene
                         string path = identity.gameObject.scene.path;
