@@ -20,6 +20,8 @@ public class GobmineSteam : MonoBehaviour
     public static bool Active { get; private set; }
     /// <summary>Why Steam isn't being used (shown in the log).</summary>
     public static string WhyNot { get; private set; } = "Steam not requested.";
+    /// <summary>EditorPrefs key behind the Gobmine/Steam/Use Steam In Editor menu switch.</summary>
+    public const string EditorPrefKey = "Gobmine.SteamInEditor";
 
     /// <summary>
     /// Call from the NetworkManager's Awake, BEFORE base.Awake(). Returns true if Mirror will use Steam.
@@ -30,7 +32,9 @@ public class GobmineSteam : MonoBehaviour
     {
         Active = false;
 #if UNITY_EDITOR
-        if (!useInEditor) { WhyNot = "Steam is off in the editor (tick 'Use Steam In Editor' on the network manager)."; return false; }
+        // Also switched on from the menu: Gobmine/Steam/Use Steam In Editor.
+        if (!useInEditor && !UnityEditor.EditorPrefs.GetBool(EditorPrefKey, false))
+        { WhyNot = "Steam is off in the editor (Gobmine/Steam/Use Steam In Editor turns it on)."; return false; }
 #endif
         if (Array.IndexOf(Environment.GetCommandLineArgs(), "-nosteam") >= 0) { WhyNot = "Started with -nosteam."; return false; }
 #if GOBMINE_STEAMWORKS && GOBMINE_FIZZYSTEAMWORKS
