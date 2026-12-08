@@ -1,0 +1,682 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ee3f2cf2a594fdd95022573c5038f4f, type: 3}
+  m_Name: CaveDecor
+  m_EditorClassIdentifier: Assembly-CSharp::CaveDecorSet
+  entries:
+  - prefab: {fileID: 1573689495144939059, guid: e318b6bf5a184cd4592acf85b9cae855, type: 3}
+    group: camp
+    weight: 2
+    minDepth: 12
+    maxDepth: 80
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.9
+    clusterCentre: 1
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 4115518503548253105, guid: e39e7e85431712f42b0247a595bd7018, type: 3}
+    group: camp
+    weight: 1
+    minDepth: 12
+    maxDepth: 80
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.9
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 2523930796261781354, guid: 67629ca5889672848b90ff5f135509a7, type: 3}
+    group: camp
+    weight: 1
+    minDepth: 12
+    maxDepth: 80
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 3
+    footprint: 0.6
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 8195376222124020522, guid: 68c1bf75ae286604fbf4ed01a1d7cf03, type: 3}
+    group: camp
+    weight: 0.5
+    minDepth: 12
+    maxDepth: 80
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.6
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 6922012648611552324, guid: 10dc01368909966bf4a99fee767cb2d9, type: 3}
+    group: camp
+    weight: 1.5
+    minDepth: 12
+    maxDepth: 90
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.6
+    clusterCentre: 1
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 1110528172263570858, guid: ecd27fb774908b490bdede8b3a846d0b, type: 3}
+    group: camp
+    weight: 1.5
+    minDepth: 12
+    maxDepth: 90
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.6
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 4045982094878005766, guid: b8e306cbc2f0d9f2d3b761dfa7fb8ed5, type: 3}
+    group: camp
+    weight: 1.5
+    minDepth: 12
+    maxDepth: 90
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.4
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 4226517163588088690, guid: 3891aa9a8d2edac76fda8f4bc6985206, type: 3}
+    group: camp
+    weight: 1.5
+    minDepth: 12
+    maxDepth: 90
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.4
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 2199165459172849231, guid: cdd786785ecdda7f433f3a011342257a, type: 3}
+    group: camp
+    weight: 1
+    minDepth: 12
+    maxDepth: 90
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.6
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 7670095075086061089, guid: 21c2b3edcbebe305e2011b87db3fd367, type: 3}
+    group: camp
+    weight: 1
+    minDepth: 12
+    maxDepth: 90
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.4
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 3055474722813943198, guid: 40f77c0bee7899bda5b1bbac3f97c62e, type: 3}
+    group: camp
+    weight: 1
+    minDepth: 12
+    maxDepth: 90
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.9
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 7607783849129772139, guid: c7841fa1c824dafdb272c997bdfaa1d7, type: 3}
+    group: camp
+    weight: 1
+    minDepth: 12
+    maxDepth: 90
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.6
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 797188829266221187, guid: fb54d3e7280c51d37bcba3dd5562f3cd, type: 3}
+    group: camp
+    weight: 1.5
+    minDepth: 12
+    maxDepth: 90
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.3
+    clusterCentre: 0
+    addLight: 1
+    lightColour: {r: 1, g: 0.7, b: 0.38, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 6475306981632154191, guid: b78a443598435992769f7b388fbaf0c7, type: 3}
+    group: camp
+    weight: 1.5
+    minDepth: 12
+    maxDepth: 90
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.3
+    clusterCentre: 0
+    addLight: 1
+    lightColour: {r: 1, g: 0.7, b: 0.38, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1.6, z: 0}
+  - prefab: {fileID: 1244843362577717375, guid: 0a73897e309a52756723c0b9c294cb70, type: 3}
+    group: camp
+    weight: 1
+    minDepth: 12
+    maxDepth: 90
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.6
+    clusterCentre: 0
+    addLight: 1
+    lightColour: {r: 1, g: 0.7, b: 0.38, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1.1, z: 0}
+  - prefab: {fileID: 1413403770365018563, guid: 6c7007cc152ffb644b7461858684f0d6, type: 3}
+    group: camp
+    weight: 0.8
+    minDepth: 12
+    maxDepth: 9999
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.6
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 8147964846058240798, guid: 83b4a7c44655fc34f873d3df6f040b5d, type: 3}
+    group: camp
+    weight: 0.8
+    minDepth: 12
+    maxDepth: 9999
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.6
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 2817273222002815906, guid: 097f481846e69d0392b47fcc261a5dc8, type: 3}
+    group: dwelling
+    weight: 1.5
+    minDepth: 35
+    maxDepth: 140
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.6
+    clusterCentre: 1
+    addLight: 1
+    lightColour: {r: 1, g: 0.7, b: 0.38, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 0.6, z: 0}
+  - prefab: {fileID: 9135530320010192854, guid: ab1fd2be2839f2d02b29ffef6c9dce44, type: 3}
+    group: dwelling
+    weight: 1.5
+    minDepth: 35
+    maxDepth: 140
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.9
+    clusterCentre: 1
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 4861457059714566906, guid: ed465b643a6b370b92196ada724ceef6, type: 3}
+    group: dwelling
+    weight: 1
+    minDepth: 35
+    maxDepth: 140
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.6
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 4169505098810290749, guid: e515367fc88a057e6110f46ade26b24c, type: 3}
+    group: dwelling
+    weight: 1
+    minDepth: 35
+    maxDepth: 140
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.6
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 307012387426986587, guid: a252f58cdca02bca6c5f2caeaf2c52f0, type: 3}
+    group: dwelling
+    weight: 1
+    minDepth: 35
+    maxDepth: 140
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.3
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 513841997089156034, guid: 4a249767602d2e44978ee40dcab1ecf3, type: 3}
+    group: dwelling
+    weight: 1
+    minDepth: 35
+    maxDepth: 140
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.35
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 5010895726914350139, guid: 2232e93ab96713af0ce66c55c55a16b4, type: 3}
+    group: dwelling
+    weight: 0.8
+    minDepth: 35
+    maxDepth: 140
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.9
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 499876384330041842, guid: 6df45ab13ce1f6fbf31c735ebf942fe0, type: 3}
+    group: dwelling
+    weight: 1
+    minDepth: 35
+    maxDepth: 140
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.6
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 7981052029183855208, guid: 965eaff7e4e160af3364b75c9fbaa696, type: 3}
+    group: dwelling
+    weight: 0.6
+    minDepth: 35
+    maxDepth: 140
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.6
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 8814270525837546205, guid: ef859a6b9254ae08c46fe410c9babd0f, type: 3}
+    group: dwelling
+    weight: 0.8
+    minDepth: 35
+    maxDepth: 140
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.4
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 8913300246940777867, guid: b53a948dfdb87cab0902b291ae5de631, type: 3}
+    group: dwelling
+    weight: 1
+    minDepth: 35
+    maxDepth: 140
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.3
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 7290558765229810366, guid: f6aa736a267e28aa9bf84b3b2c90b1d9, type: 3}
+    group: dwelling
+    weight: 0.8
+    minDepth: 35
+    maxDepth: 140
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.3
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 6865678183264165798, guid: 285ceb8c67830dcfb8e573910b5d45f0, type: 3}
+    group: dwelling
+    weight: 1
+    minDepth: 35
+    maxDepth: 140
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.25
+    clusterCentre: 0
+    addLight: 1
+    lightColour: {r: 1, g: 0.7, b: 0.38, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 0.5, z: 0}
+  - prefab: {fileID: 1856659996950464904, guid: 42ae507a6474251b318f52fa4b7f25cc, type: 3}
+    group: dwelling
+    weight: 0.8
+    minDepth: 35
+    maxDepth: 140
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.25
+    clusterCentre: 0
+    addLight: 1
+    lightColour: {r: 1, g: 0.7, b: 0.38, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 0.4, z: 0}
+  - prefab: {fileID: 653964083841003143, guid: 94a64eca53062243bc7564176f74b066, type: 3}
+    group: dwelling
+    weight: 0.8
+    minDepth: 35
+    maxDepth: 9999
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 3
+    footprint: 0.6
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 7111270991274788565, guid: 64d68a05d9cb957cda3ce68ec4788a36, type: 3}
+    group: dwelling
+    weight: 0.8
+    minDepth: 35
+    maxDepth: 9999
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.9
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 734064218741497309, guid: f9f0f4a1091a6c94393f6bbb45248a87, type: 3}
+    group: ruins
+    weight: 1
+    minDepth: 55
+    maxDepth: 9999
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 4.5
+    footprint: 1.2
+    clusterCentre: 1
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 2601859517581671352, guid: 0f68d36d60295994eb5fe301649fb632, type: 3}
+    group: ruins
+    weight: 1
+    minDepth: 55
+    maxDepth: 9999
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 4.5
+    footprint: 1.2
+    clusterCentre: 1
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 2108418841852663761, guid: b64f07f537166a3409406db4dcb55fa1, type: 3}
+    group: ruins
+    weight: 1
+    minDepth: 55
+    maxDepth: 9999
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 4.5
+    footprint: 1.2
+    clusterCentre: 1
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 1764195758957137496, guid: ef6637b158d121a49a7a64a32b144d65, type: 3}
+    group: ruins
+    weight: 1
+    minDepth: 55
+    maxDepth: 9999
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 4.5
+    footprint: 1.2
+    clusterCentre: 1
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 2736143303655806455, guid: 505bbaa8e62141a4fa45b71b546d892e, type: 3}
+    group: ruins
+    weight: 0.8
+    minDepth: 55
+    maxDepth: 9999
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.5
+    footprint: 1
+    clusterCentre: 1
+    addLight: 1
+    lightColour: {r: 0.55, g: 0.85, b: 1, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1.4, z: 0}
+  - prefab: {fileID: 3211768756804281478, guid: 37380212a864b1945b978800a3b6ebb6, type: 3}
+    group: ruins
+    weight: 1.2
+    minDepth: 55
+    maxDepth: 9999
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 4.5
+    footprint: 0.6
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 7987934433568569031, guid: 8cf645c240c282b41b38a5af46846bfe, type: 3}
+    group: ruins
+    weight: 1.2
+    minDepth: 55
+    maxDepth: 9999
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 3
+    footprint: 0.6
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 7085187456527092722, guid: a1dc1b63572edbe4a9a7a15522bdaee9, type: 3}
+    group: ruins
+    weight: 1.2
+    minDepth: 55
+    maxDepth: 9999
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.6
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 5222660688281870436, guid: 797c560f5c2747a47afd82f235370c16, type: 3}
+    group: ruins
+    weight: 1
+    minDepth: 55
+    maxDepth: 9999
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.6
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 4958396903835835046, guid: 71538854011d987429170be58a02c9ca, type: 3}
+    group: ruins
+    weight: 1
+    minDepth: 55
+    maxDepth: 9999
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.6
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 5182664187406865650, guid: 1b3ce48c2b359cb4dbaaebc696e0000b, type: 3}
+    group: ruins
+    weight: 0.8
+    minDepth: 55
+    maxDepth: 9999
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 3
+    footprint: 1
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 7484274019781074730, guid: 112f91b29ac9c0c429308c01cef621fc, type: 3}
+    group: ruins
+    weight: 1
+    minDepth: 55
+    maxDepth: 9999
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.6
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 7035242399889539613, guid: 5566e9b6deb1d044b8dc84f9f2517b8d, type: 3}
+    group: ruins
+    weight: 1
+    minDepth: 55
+    maxDepth: 9999
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.6
+    clusterCentre: 0
+    addLight: 0
+    lightColour: {r: 1, g: 0.72, b: 0.4, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 1, z: 0}
+  - prefab: {fileID: 158609580124171641, guid: 6d523c691d87ec1c9d28475cca71bfcd, type: 3}
+    group: ruins
+    weight: 1.2
+    minDepth: 55
+    maxDepth: 9999
+    scaleRange: {x: 0.95, y: 1.1}
+    headroom: 2.2
+    footprint: 0.25
+    clusterCentre: 0
+    addLight: 1
+    lightColour: {r: 0.55, g: 0.85, b: 1, a: 1}
+    lightRange: 7
+    lightIntensity: 2.2
+    lightOffset: {x: 0, y: 0.8, z: 0}
+  cellSize: 6
+  chance: 0.45
+  clusterChance: 0.6
+  clusterSize: {x: 2, y: 5}
+  clusterRadius: 3.5
+  minimumDepth: 10
+  spawnRadius: 45
+  despawnRadius: 60
+  maxRealLights: 8
