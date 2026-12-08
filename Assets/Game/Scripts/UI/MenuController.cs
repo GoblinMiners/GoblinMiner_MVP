@@ -48,7 +48,11 @@ public class MenuController : MonoBehaviour
     private VisualElement _codeBar;    // waiting room: code + Copy + Invite
     private Label _codeLabel;
     private Button _copyCodeButton;
-    private Button _inviteButton;
+    private Label _lobbyStatus;
+    private VisualElement _friendsSection;
+    private ScrollView _friendsList;
+    private Button _refreshFriendsButton;
+    private float _nextFriendsRefresh;
     private Toggle[] _playerReadies = new Toggle[4];
 
     private void Awake()
@@ -245,8 +249,10 @@ public class MenuController : MonoBehaviour
     {
         if (NetworkManager.singleton == null) return;
         SetStartStatus("");
+        if (NetworkServer.active) { SwitchMenu(_waitingRoomContainer); return; }   // already hosting
         if (GobmineSteam.Active && SteamLobby.Instance != null)
         {
+            if (SteamLobby.Instance.Busy) return;   // still creating the last one
             // Steam: checks the code is free, makes the lobby, then starts the host (see OnCodeChanged).
             string custom = _lobbyCode != null ? _lobbyCode.value : "";
             SteamLobby.Instance.CreateLobby(_lobbyName != null ? _lobbyName.value : null, custom);
@@ -306,35 +312,29 @@ public class MenuController : MonoBehaviour
         _codeBar = root.Q<VisualElement>("LobbyCodeBar");
         _codeLabel = root.Q<Label>("LobbyCodeLabel");
         _copyCodeButton = root.Q<Button>("CopyCodeButton");
-        _inviteButton = root.Q<Button>("InviteButton");
+        _lobbyStatus = root.Q<Label>("LobbyStatus");
+        _friendsSection = root.Q<VisualElement>("FriendsSection");
+        _friendsList = root.Q<ScrollView>("FriendsList");
+        _refreshFriendsButton = root.Q<Button>("RefreshFriendsButton");
         if (_codeBar == null && _waitingRoomContainer != null)
         {
+            // Older layout without the lobby panel: a small bar in the top-right corner.
             _codeBar = new VisualElement { name = "LobbyCodeBar" };
             _codeBar.style.position = Position.Absolute;
             _codeBar.style.top = 24; _codeBar.style.right = 32;
             _codeBar.style.flexDirection = FlexDirection.Row;
             _codeBar.style.alignItems = Align.Center;
-            _codeBar.style.paddingLeft = 16; _codeBar.style.paddingRight = 16;
-            _codeBar.style.paddingTop = 8; _codeBar.style.paddingBottom = 8;
             _codeBar.style.backgroundColor = new Color(0.08f, 0.11f, 0.16f, 0.9f);
             _waitingRoomContainer.Add(_codeBar);
-        }
-        if (_codeBar != null)
-        {
-            if (_codeLabel == null)
-            {
-                _codeLabel = new Label { name = "LobbyCodeLabel" };
-                _codeLabel.style.fontSize = 40;
-                _codeLabel.style.color = Color.white;
-                _codeLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
-                _codeLabel.style.marginRight = 16;
-                _codeBar.Add(_codeLabel);
-            }
-            if (_copyCodeButton == null) { _copyCodeButton = new Button { name = "CopyCodeButton", text = "Copy" }; StyleBarButton(_copyCodeButton); _codeBar.Add(_copyCodeButton); }
-            if (_inviteButton == null) { _inviteButton = new Button { name = "InviteButton", text = "Invite Steam friends" }; StyleBarButton(_inviteButton); _codeBar.Add(_inviteButton); }
+            _codeLabel = new Label { name = "LobbyCodeLabel" };
+            _codeLabel.style.fontSize = 40;
+            _codeLabel.style.color = Color.white;
+            _codeBar.Add(_codeLabel);
+            _copyCodeButton = new Button { name = "CopyCodeButton", text = "Copy code" };
+            _codeBar.Add(_copyCodeButton);
         }
         if (_copyCodeButton != null) _copyCodeButton.clicked += CopyCode;
-        if (_inviteButton != null) _inviteButton.clicked += () => SteamLobby.Instance?.OpenInviteDialog();
+        if (_refreshFriendsButton != null) _refreshFriendsButton.clicked += RefreshFriends;
         RefreshCodeBar();
     }
 
@@ -343,13 +343,6 @@ public class MenuController : MonoBehaviour
         if (field == null) return;
         if (field.label == "Text Field") field.label = label;
         if (field.textEdition.placeholder == "filler text") field.textEdition.placeholder = hint;
-    }
-
-    private static void StyleBarButton(Button b)
-    {
-        b.style.fontSize = 24;
-        b.style.height = 48;
-        b.style.marginLeft = 6;
     }
 
     private void CopyCode()
@@ -365,12 +358,84 @@ public class MenuController : MonoBehaviour
         if (_codeBar == null) return;
         string code = SteamLobby.Instance != null ? SteamLobby.Instance.Code : "";
         bool steam = GobmineSteam.Active && !string.IsNullOrEmpty(code);
+        bool local = !GobmineSteam.Active && (NetworkServer.active || NetworkClient.active);
         if (_codeLabel != null)
-            _codeLabel.text = steam ? "Code: " + code
-                : NetworkServer.active ? "Local game (no Steam): friends join with your IP" : "";
-        if (_copyCodeButton != null) { _copyCodeButton.text = "Copy"; _copyCodeButton.style.display = steam ? DisplayStyle.Flex : DisplayStyle.None; }
-        if (_inviteButton != null) _inviteButton.style.display = steam && NetworkServer.active && SteamLobby.Instance.CanInvite ? DisplayStyle.Flex : DisplayStyle.None;
-        _codeBar.style.display = (_codeLabel != null && _codeLabel.text.Length > 0) ? DisplayStyle.Flex : DisplayStyle.None;
+        {
+            _codeLabel.text = steam ? code : local ? "LAN" : "------";
+            _codeLabel.style.fontSize = steam || !local ? 84 : 60;
+        }
+        if (_copyCodeButton != null) { _copyCodeButton.text = "Copy code"; _copyCodeButton.SetEnabled(steam); }
+        if (_friendsSection != null) _friendsSection.style.display = steam ? DisplayStyle.Flex : DisplayStyle.None;
+        SetLobbyStatus(steam ? "Friends type this code on Join a Lobby, or accept your Steam invite."
+            : local ? "No Steam: friends join with your IP address (localhost on this PC)."
+            : GobmineSteam.Active ? "Setting up the lobby..." : "");
+        if (steam) RefreshFriends();
+    }
+
+    private void Update()
+    {
+        // Keep the friends list fresh while the waiting room is open (who's online changes).
+        if (_friendsList == null || _waitingRoomContainer == null) return;
+        if (_waitingRoomContainer.resolvedStyle.display != DisplayStyle.Flex) return;
+        if (Time.unscaledTime < _nextFriendsRefresh) return;
+        if (GobmineSteam.Active && SteamLobby.Instance != null && SteamLobby.Instance.CanInvite) RefreshFriends();
+        else _nextFriendsRefresh = Time.unscaledTime + 2f;
+    }
+
+    /// <summary>Fills the friends list: online friends get an Invite button.</summary>
+    private void RefreshFriends()
+    {
+        _nextFriendsRefresh = Time.unscaledTime + 15f;
+        if (_friendsList == null || SteamLobby.Instance == null) return;
+        _friendsList.Clear();
+        var friends = SteamLobby.Instance.GetFriends();
+        int shown = 0;
+        foreach (var f in friends)
+        {
+            if (!f.online) continue;
+            shown++;
+            var row = new VisualElement();
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.alignItems = Align.Center;
+            row.style.marginBottom = 4;
+            row.style.paddingLeft = 8;
+            var name = new Label(f.playingThis ? f.name + "  (in game)" : f.name);
+            name.style.flexGrow = 1;
+            name.style.flexShrink = 1;
+            name.style.overflow = Overflow.Hidden;
+            name.style.textOverflow = TextOverflow.Ellipsis;
+            name.style.fontSize = 24;
+            name.style.color = new Color(0.92f, 0.92f, 0.92f);
+            row.Add(name);
+            ulong id = f.id;
+            var invite = new Button { text = "Invite" };
+            invite.style.fontSize = 22;
+            invite.style.height = 42;
+            invite.style.width = 110;
+            invite.style.flexShrink = 0;
+            invite.clicked += () =>
+            {
+                bool sent = SteamLobby.Instance != null && SteamLobby.Instance.InviteFriend(id);
+                invite.text = sent ? "Sent" : "Failed";
+                invite.SetEnabled(!sent);
+            };
+            row.Add(invite);
+            _friendsList.Add(row);
+        }
+        if (shown == 0)
+        {
+            var none = new Label(friends.Count == 0 ? "No Steam friends found." : "None of your Steam friends are online.");
+            none.style.fontSize = 22;
+            none.style.color = new Color(0.63f, 0.68f, 0.75f);
+            none.style.whiteSpace = WhiteSpace.Normal;
+            none.style.paddingLeft = 8;
+            _friendsList.Add(none);
+        }
+    }
+
+    private void SetLobbyStatus(string message)
+    {
+        if (_lobbyStatus != null) _lobbyStatus.text = message;
     }
 
     // ---------------------------------------------------------------- Steam events

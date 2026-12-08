@@ -197,6 +197,64 @@ public class SteamLobby : MonoBehaviour
 #endif
     }
 
+    /// <summary>A Steam friend for the invite list.</summary>
+    public struct Friend
+    {
+        public ulong id;
+        public string name;
+        public bool online;
+        public bool playingThis;   // already in this game (or another Spacewar test game on App ID 480)
+    }
+
+    /// <summary>
+    /// Your Steam friends, online first, then by name. Empty without Steam. Uses no overlay,
+    /// so it works in the editor and in builds not launched from Steam.
+    /// </summary>
+    public System.Collections.Generic.List<Friend> GetFriends()
+    {
+        var list = new System.Collections.Generic.List<Friend>();
+#if GOBMINE_STEAMWORKS
+        int count = SteamFriends.GetFriendCount(EFriendFlags.k_EFriendFlagImmediate);
+        uint app = SteamUtils.GetAppID().m_AppId;
+        for (int i = 0; i < count; i++)
+        {
+            CSteamID id = SteamFriends.GetFriendByIndex(i, EFriendFlags.k_EFriendFlagImmediate);
+            EPersonaState state = SteamFriends.GetFriendPersonaState(id);
+            bool playing = SteamFriends.GetFriendGamePlayed(id, out FriendGameInfo_t game) && game.m_gameID.AppID().m_AppId == app;
+            list.Add(new Friend
+            {
+                id = id.m_SteamID,
+                name = SteamFriends.GetFriendPersonaName(id),
+                online = state != EPersonaState.k_EPersonaStateOffline,
+                playingThis = playing,
+            });
+        }
+        list.Sort((a, b) =>
+        {
+            int c = b.playingThis.CompareTo(a.playingThis);
+            if (c == 0) c = b.online.CompareTo(a.online);
+            return c != 0 ? c : string.Compare(a.name, b.name, StringComparison.OrdinalIgnoreCase);
+        });
+#endif
+        return list;
+    }
+
+    /// <summary>
+    /// Sends a Steam invite to this lobby. The friend gets it in their Steam chat; accepting it
+    /// starts the game (or, if it's running, joins straight away). Returns false if there's no lobby.
+    /// </summary>
+    public bool InviteFriend(ulong friendId)
+    {
+#if GOBMINE_STEAMWORKS
+        if (_lobby == CSteamID.Nil) return false;
+        bool sent = SteamMatchmaking.InviteUserToLobby(_lobby, new CSteamID(friendId));
+        Debug.Log($"[Steam] Invite to {SteamFriends.GetFriendPersonaName(new CSteamID(friendId))}: {(sent ? "sent" : "failed")}.");
+        return sent;
+#else
+        return false;
+#endif
+    }
+
     /// <summary>True when there's a Steam lobby to invite friends into.</summary>
     public bool CanInvite
     {
@@ -337,9 +395,10 @@ public class SteamLobby : MonoBehaviour
         SteamMatchmaking.SetLobbyData(_lobby, CodeKey, _pendingCode);
         SteamMatchmaking.SetLobbyData(_lobby, HostAddressKey, host);
         SteamMatchmaking.SetLobbyData(_lobby, NameKey, _pendingName ?? "");
-        SetCode(_pendingCode);
         Debug.Log($"[Steam] Lobby '{_pendingName}' created with code {_pendingCode}.");
+        // Start hosting first: the menu moves to the waiting room when the code arrives while hosting.
         if (!NetworkServer.active) NetworkManager.singleton.StartHost();
+        SetCode(_pendingCode);
     }
 
     private void OnJoinRequested(GameLobbyJoinRequested_t request)
